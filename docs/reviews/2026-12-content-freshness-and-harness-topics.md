@@ -16,7 +16,7 @@
 
 ### Traductions espagnoles
 
-Le corpus contient environ 145 fichiers MDX en français, 145 en anglais et 40 en espagnol. La couverture ES reste donc partielle. Les routes de contenu racine génèrent les slugs ES présents; pour les routes de section, les composants vérifient également que le slug existe dans la locale avant de rendre le MDX. Le fallback français existe dans le chargeur, mais ces gardes empêchent les routes générées sans traduction de servir le contenu français comme une page espagnole : elles aboutissent à une 404. Priorités de couverture ES : guide CLI/settings, agents et harness, sandbox/permissions, observabilité/evals, prix, benchmarks.
+Le corpus contient environ 145 fichiers MDX en français, 145 en anglais et 40 en espagnol. La couverture ES reste donc partielle. Les routes de section vérifient que le slug existe dans la locale avant de rendre le MDX. Pour le contenu racine, quand une locale n'a aucun article, la génération statique reprend les slugs français pour satisfaire Next.js, puis la garde de route renvoie une 404 pour chaque slug non traduit. Priorités de couverture ES : guide CLI/settings, agents et harness, sandbox/permissions, observabilité/evals, prix, benchmarks.
 
 ## Gros sujets qui manquent ou méritent une page de référence
 

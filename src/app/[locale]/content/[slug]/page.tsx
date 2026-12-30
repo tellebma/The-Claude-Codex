@@ -1,5 +1,6 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getMdxBySlug, getAllMdxSlugs, getAllMdxFiles } from "@/lib/mdx";
 import { defaultLocale, locales, type Locale } from "@/i18n/config";
 import { MdxRenderer } from "@/components/mdx/MdxRenderer";
@@ -40,9 +41,9 @@ interface ContentPageProps {
  * with a misleading "missing generateStaticParams()" error even though the
  * function is present (see https://github.com/vercel/next.js/issues/71862).
  * If a locale has no root MDX files, falling back to the default locale's
- * slug list works around it. The generated routes render the default-locale
- * fallback content via `getMdxBySlug`; locales with a partial translation
- * set only generate the slugs that exist in their own directory.
+ * slug list works around it. The page checks the requested locale's files
+ * and renders a static 404 for each untranslated fallback slug; locales with
+ * a partial translation set only generate the slugs in their own directory.
  */
 export function generateStaticParams({
   params,
@@ -59,6 +60,9 @@ export function generateStaticParams({
  */
 export async function generateMetadata({ params }: ContentPageProps): Promise<Metadata> {
   const resolvedParams = await params;
+  if (!getAllMdxSlugs(resolvedParams.locale).includes(resolvedParams.slug)) {
+    return {};
+  }
   const { frontmatter } = getMdxBySlug(resolvedParams.slug, resolvedParams.locale);
   const pathsByLocale = getAvailableLocalePaths(
     `/content/${resolvedParams.slug}`,
@@ -100,6 +104,9 @@ function getAdjacentArticles(currentSlug: string, locale: string) {
 
 export default async function ContentPage({ params }: ContentPageProps) {
   const resolvedParams = await params;
+  if (!getAllMdxSlugs(resolvedParams.locale).includes(resolvedParams.slug)) {
+    notFound();
+  }
   setRequestLocale(resolvedParams.locale);
   const { frontmatter, content } = getMdxBySlug(
     resolvedParams.slug,

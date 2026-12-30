@@ -5,7 +5,7 @@ description: "Avec l'explosion du code généré par IA, une CI/CD robuste n'est
 section: "content"
 order: 12
 datePublished: "2026-04-21"
-dateModified: "2026-04-21"
+dateModified: "2026-12-30"
 themes: ["guide", "devsecops"]
 ---
 
@@ -41,9 +41,9 @@ Des entrepreneurs, designers, PM, étudiants écrivent et déploient du code en 
 
 Avant d'entrer dans les détails, voici un exemple de workflow CI complet tel qu'il tourne sur un projet de prod en 2026. Chaque nœud est une étape indépendante qui peut bloquer le merge.
 
-![Workflow CI/CD complet montrant build, test-e2e, lint, test-unit, semgrep, docker, scan-image, release, deploy-preprod, deploy-prod, pr-report, workflow-status, validate-migrations et notify — durée totale 14m46s](/images/ci-workflow-example.png)
+![Workflow CI/CD complet montrant build, test-e2e, lint, test-unit, semgrep, docker, scan-image, release, deploy-preprod, deploy-prod, pr-report, workflow-status, validate-migrations et notify — durée propre à cette exécution](/images/ci-workflow-example.png)
 
-On y voit l'enchaînement typique : build et tests en parallèle, puis lint + scan Semgrep, construction de l'image Docker, scan de l'image, release, et deploy preprod avant prod. Les boxes en vert sont les étapes qui tournent à chaque push. Une seule qui échoue stoppe la chaîne. 14 minutes pour tout, c'est un coût tout à fait raisonnable pour avoir ce niveau de filet.
+Cette capture illustre un pipeline particulier : build et tests en parallèle, scan Semgrep, construction et analyse de l'image, puis déploiements. Les durées affichées correspondent à cette exécution et varient selon le projet.
 
 ## L'anatomie d'une CI cyber-first en 2026
 
@@ -138,48 +138,13 @@ Même en solo ou en startup, vous pouvez faire du Purple Teaming light via votre
 - **WAF activé par défaut** : Cloudflare en gratuit, ou ModSecurity si self-hosted
 - **Fail2ban ou équivalent** : sur vos VPS, bloque automatiquement les scans et brute force
 
+{/* source: https://github.com/marketplace/actions/semgrep-action, consulté 2026-12-30 */}
+{/* source: https://docs.semgrep.dev/semgrep-ci/sample-ci-configs, consulté 2026-12-30 */}
+{/* source: https://docs.github.com/en/actions/reference/security/secure-use, consulté 2026-12-30 */}
+
 ### 🟣 Intégration CI/CD avec feedback loop
 
-```yaml
-# Exemple GitHub Actions : CI cyber-first minimale
-name: security-ci
-
-on: [pull_request]
-
-jobs:
-  security:
-    runs-on: ubuntu-latest
-    steps:
-      # 1. Semgrep SAST
-      - uses: semgrep/semgrep-action@v1
-        with:
-          config: p/owasp-top-ten
-
-      # 2. Gitleaks secret scanning
-      - uses: gitleaks/gitleaks-action@v2
-
-      # 3. Trivy pour Dockerfile + deps
-      - uses: aquasecurity/trivy-action@master
-        with:
-          scan-type: fs
-          scan-ref: .
-
-      # 4. OSV-Scanner pour deps
-      - uses: google/osv-scanner-action@v1
-        with:
-          scan-args: --recursive ./
-
-      # 5. Tests unitaires + intégration
-      - run: npm ci && npm test
-
-      # 6. Gate : bloque le merge si une vuln critique est trouvée
-      - name: Fail on critical
-        if: failure()
-        run: exit 1
-```
-
-Cette CI prend 3 à 8 minutes par PR. Ça paraît long ? C'est infiniment moins que gérer une fuite de données.
-
+Le wrapper `semgrep/semgrep-action` est déprécié. La documentation Semgrep propose désormais un workflow GitHub Actions fondé sur son image officielle; adaptez-le à votre dépôt et épinglez toute dépendance à une référence vérifiée. Le pipeline de production ci-dessous est un exemple documenté, pas un budget de durée générique.
 ---
 
 ## Un exemple de production réel : CI enchaînée et orchestrée
@@ -205,7 +170,7 @@ build (50s)
 └── workflow-status (gate final)
 ```
 
-Durée totale : **~14 min** pour un push complet avec deploy preprod. C'est le budget à viser pour un projet sérieux.
+La durée affichée dans cette exécution est propre à ce projet et à ses runners.
 
 ### Le déclenchement intelligent
 
@@ -306,13 +271,16 @@ Un job dédié `validate-migrations` s'assure que les migrations Prisma sont coh
 
 ### Scan image avec Trivy en SARIF
 
+{/* source: https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23, consulté 2026-12-30 */}
+{/* source: https://github.com/aquasecurity/trivy-action/releases, consulté 2026-12-30 */}
+
 Une fois l'image Docker construite, elle passe à Trivy pour détecter les CVE des couches :
 
 ```yaml
-# SECURITY: Trivy a été compromis dans une attaque de supply chain (mars 2026).
-# Seul le SHA 57a97c7 (v0.35.0) est vérifié safe. NE PAS mettre à jour sans vérification.
+# La compromission de Trivy de mars 2026 a touché des versions antérieures.
+# v0.36.0 est une release immuable vérifiée; recontrôlez l'avis et la release avant toute mise à jour.
 - name: Run Trivy vulnerability scanner (SARIF)
-  uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0 (verified safe)
+  uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
   with:
     image-ref: ${{ needs.docker.outputs.image-tag }}
     format: sarif
@@ -327,7 +295,7 @@ Une fois l'image Docker construite, elle passe à Trivy pour détecter les CVE d
 
 Deux choses critiques ici :
 
-1. **Pin SHA obligatoire sur les actions sensibles.** Le commentaire expliqué que Trivy a été compromis dans une attaque supply chain en mars 2026. Seul un SHA vérifié safe est autorisé. `@latest` ou `@v0` serait une porte ouverte.
+1. **Épinglez les actions par SHA complet vérifié.** L’incident Trivy de mars 2026 rappelle qu’un tag mutable peut changer après validation. Vérifiez l’avis de sécurité et la release avant de modifier le SHA.
 2. **Format SARIF uploadé à GitHub Security tab.** Les CVE trouvées apparaissent dans l'onglet Security du repo, corrélées aux alertes Dependabot. Un seul endroit pour voir toute la posture sécurité.
 
 ### Déploiement par environnement avec approbations

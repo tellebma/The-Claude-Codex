@@ -4,30 +4,28 @@ description: "Audit sécurité Claude Code : détectez failles SQL, XSS, secrets
 section: "advanced"
 order: 17
 datePublished: "2026-05-12"
-dateModified: "2026-05-12"
+dateModified: "2026-12-30"
 themes: ["tutorial", "security", "devsecops"]
 ---
 
 <Callout type="info" title="En bref">
-`/security-review` est une commande slash native de Claude Code qui déclenche un audit sécurité sur votre diff local avant un commit. Elle cible les développeurs sur plans Pro, Max ou API Console pay-as-you-go. Deux modes d'usage : interactif dans le terminal, ou en CI via la GitHub Action officielle `anthropics/claude-code-security-review`. La commande se tape sans argument obligatoire.
+`/security-review` est une commande slash native de Claude Code qui déclenche un audit sécurité sur votre diff local avant un commit. Elle est disponible dans Claude Code pour les comptes individuels Pro, Max et Ultra, ainsi que pour les utilisateurs Console pay-as-you-go. Deux modes d'usage : interactif dans le terminal, ou en CI via la GitHub Action officielle `anthropics/claude-code-security-review`. La commande se tape sans argument obligatoire.
 </Callout>
 
-{/* source: https://support.claude.com/fr/articles/11932705-examens-de-securite-automatises-dans-claude-code, consulté 2026-05-12 */}
-{/* source: https://claude.com/blog/automate-security-reviews-with-claude-code, consulté 2026-05-12 */}
+{/* source: https://support.claude.com/en/articles/11932705-automated-security-reviews-in-claude-code, consulté 2026-12-30 */}
+{/* source: https://claude.com/blog/automate-security-reviews-with-claude-code, consulté 2026-12-30 */}
 
 ## Éligibilité par plan
 
-La disponibilité dépend de votre formule Anthropic. Au 2026-05-12, la doc officielle FR (centre d'aide Anthropic, article 11932705) liste explicitement trois plans compatibles.
+La disponibilité dépend de votre formule Anthropic. La page d’aide Anthropic précise les comptes compatibles; consultez-la avant de configurer l’accès.
 
 | Plan | `/security-review` (CLI) | GitHub Action |
 |------|--------------------------|---------------|
-| Pro (individuel) | Oui | Oui via clé API |
-| Max (individuel) | Oui | Oui via clé API |
-| API Console (pay-as-you-go) | Oui | Oui |
-| Plan gratuit (Free) | Non documenté comme éligible | Non |
-| Team / Enterprise | Non précisé dans la doc FR au 2026-05-12 | À confirmer auprès du support |
+| Pro, Max, Ultra (individuel) | Oui | Voir la documentation de l’Action |
+| Console pay-as-you-go | Oui | Oui, avec une clé API |
+| Autres formules | Vérifier la disponibilité actuelle auprès d’Anthropic | Vérifier la documentation de l’Action |
 
-{/* source: https://support.claude.com/fr/articles/11932705-examens-de-securite-automatises-dans-claude-code, consulté 2026-05-12 */}
+{/* source: https://support.claude.com/en/articles/11932705-automated-security-reviews-in-claude-code, consulté 2026-12-30 */}
 
 Côté CI, la GitHub Action a besoin d'une clé API Claude valide stockée en secret du dépôt. Concrètement, cela veut dire un crédit API Console actif ou un plan compatible qui expose une clé utilisable depuis l'extérieur du CLI.
 
@@ -35,8 +33,8 @@ Côté CI, la GitHub Action a besoin d'une clé API Claude valide stockée en se
 
 La promesse d'Anthropic est claire dans le blog produit du 2025-08-06 : faire d'une revue de sécurité un geste de quelques secondes, intégré au workflow de code. Là où un scanner statique comme Semgrep ou Snyk applique un catalogue de règles (souvent calé sur l'OWASP Top 10), `/security-review` s'appuie sur le raisonnement du modèle pour analyser le code en contexte. Le README de la GitHub Action revendique une "analyse sémantique profonde" et un "filtrage avancé des faux positifs", deux promesses absentes des outils basés sur signatures.
 
-{/* source: https://claude.com/blog/automate-security-reviews-with-claude-code, consulté 2026-05-12 */}
-{/* source: https://github.com/anthropics/claude-code-security-review (README), consulté 2026-05-12 */}
+{/* source: https://claude.com/blog/automate-security-reviews-with-claude-code, consulté 2026-12-30 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 Trois différences pratiques avec un scanner classique :
 
@@ -88,19 +86,19 @@ Une fois les corrections appliquées, relancez `/security-review` pour confirmer
 
 </Steps>
 
-La source primaire FR ne documente aucun flag ou argument pour la commande au 2026-05-12. Si Anthropic ajoute des options par la suite, la sortie `/security-review --help` dans le CLI devrait les exposer.
+La page d’aide consultée décrit l’usage de la commande sans préciser de flags ou arguments supplémentaires.
 
-{/* source: https://support.claude.com/fr/articles/11932705-examens-de-securite-automatises-dans-claude-code, consulté 2026-05-12 */}
+{/* source: https://support.claude.com/en/articles/11932705-automated-security-reviews-in-claude-code, consulté 2026-12-30 */}
 
 ## Automatiser via la GitHub Action
 
-Le pendant CI de la commande est le repo open source [`anthropics/claude-code-security-review`](https://github.com/anthropics/claude-code-security-review), publié sous licence MIT. Au 2026-05-12, il cumule 4 573 étoiles, 432 forks et 69 issues ouvertes, dernier push le 11 février 2026. Le job s'exécute à chaque pull request et commente les findings inline sur la PR.
+La version CI est le dépôt open source [`anthropics/claude-code-security-review`](https://github.com/anthropics/claude-code-security-review), publié sous licence MIT. L’Action peut analyser les changements d’une pull request et publier des commentaires, selon sa configuration.
 
-{/* source: GitHub API repos/anthropics/claude-code-security-review, consulté 2026-05-12 */}
+{/* source: https://github.com/anthropics/claude-code-security-review, consulté 2026-12-30 */}
 
 ### Workflow minimal
 
-Voici la version exacte fournie par le README. Elle tient en quinze lignes, scanne le diff de la PR et poste les findings comme commentaires.
+Modèle illustratif, non exécutable tel quel : remplacez les placeholders par des SHA complets vérifiés dans les dépôts officiels et adaptez les permissions à votre workflow.
 
 <CodeBlock
   language="yaml"
@@ -117,12 +115,12 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@<SHA_COMPLET_VERIFIE>
         with:
           ref: \${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 2
 
-      - uses: anthropics/claude-code-security-review@main
+      - uses: anthropics/claude-code-security-review@<SHA_COMPLET_VERIFIE>
         with:
           comment-pr: true
           claude-api-key: \${{ secrets.CLAUDE_API_KEY }}`}
@@ -135,20 +133,20 @@ Deux points à retenir pour la mise en place :
 
 ### Options de configuration
 
-Les principales options exposées par l'Action sont documentées dans le README au 2026-05-12.
+Le README documente les options de l’Action; vérifiez-le avant de figer ces valeurs dans votre workflow.
 
 | Option | Défaut | Rôle |
 |--------|--------|------|
 | `claude-api-key` (requis) | _aucun_ | Clé API avec accès Claude API et Claude Code |
 | `comment-pr` | `true` | Poster les findings comme commentaires PR |
-| `claude-model` | `claude-opus-4-1-20250805` | Modèle utilisé pour l'analyse |
+| `claude-model` | `claude-opus-5-6` | Modèle utilisé par défaut (vérifiez le README avant de le figer) |
 | `claudecode-timeout` | 20 minutes | Timeout maximal d'analyse |
 | `exclude-directories` | _aucun_ | Dossiers exclus du scan (ex. fixtures de tests) |
 
-{/* source: https://github.com/anthropics/claude-code-security-review (README), consulté 2026-05-12 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 <Callout type="tip" title="Modèle par défaut">
-Au 2026-05-12, le README annonce `claude-opus-4-1-20250805` comme modèle par défaut de l'Action. Ce modèle est antérieur aux générations Opus 4.x les plus récentes. Vérifiez le README avant de fixer un modèle dans votre workflow, le défaut peut évoluer.
+Le README courant indique `claude-opus-5-6` comme modèle par défaut. Cette valeur peut évoluer : vérifiez le README officiel avant de définir explicitement un modèle.
 </Callout>
 
 L'Action est diff-aware : elle n'analyse que les fichiers modifiés par la PR, pas tout le repo. Cela évite l'explosion de coût qui surviendrait sur un projet de plus de quelques milliers de lignes.
@@ -165,18 +163,18 @@ La doc Anthropic FR formalise cinq familles de vulnérabilités. Le README de la
 | Manipulation non sécurisée des données | Hardcoded secrets, sensitive data logging, information disclosure, PII violations |
 | Vulnérabilités de dépendances | Packages vulnérables, risques de typosquatting |
 
-{/* source: https://support.claude.com/fr/articles/11932705-examens-de-securite-automatises-dans-claude-code, consulté 2026-05-12 */}
-{/* source: https://github.com/anthropics/claude-code-security-review (README), consulté 2026-05-12 */}
+{/* source: https://support.claude.com/en/articles/11932705-automated-security-reviews-in-claude-code, consulté 2026-12-30 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 Cette structure à cinq familles sert de grille de lecture. Sur le terrain, vous croiserez aussi des findings autour de la crypto faible ou des configurations par défaut non sécurisées : Anthropic les rattache à la famille "manipulation non sécurisée des données" ou aux "vulnérabilités de dépendances" selon le cas.
 
 ## Limites et faux positifs
 
 <Callout type="warning" title="À lire avant de mettre l'Action en production">
-Le README de `anthropics/claude-code-security-review` est explicite : "This action is not hardened against prompt injection attacks and should only be used to review trusted PRs." Concrètement, un attaquant qui ouvre une PR depuis un fork peut injecter des instructions dans son code pour manipuler la revue. La recommandation officielle est d'exiger une approbation manuelle d'un mainteneur avant qu'un workflow ne se lance sur une PR de contributeur externe (option GitHub "Require approval for all external contributors").
+Le README de `anthropics/claude-code-security-review` avertit que l’Action n’est pas protégée contre les attaques par prompt injection et doit examiner uniquement des PR de confiance. Il recommande d’exiger l’approbation d’un mainteneur pour les contributions externes. Un attaquant peut intégrer des instructions dans le code d’une PR pour manipuler la revue.
 </Callout>
 
-{/* source: https://github.com/anthropics/claude-code-security-review (README), consulté 2026-05-12 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 Quatre autres limites à garder en tête :
 
@@ -185,8 +183,8 @@ Quatre autres limites à garder en tête :
 3. **Catégories filtrées par défaut.** Pour réduire le bruit, la GHA exclut Denial of Service, rate limiting, exhaustion mémoire/CPU, validation d'entrées sans impact prouvé et open redirect. Si ces angles vous intéressent, ajustez les instructions personnalisées.
 4. **Pas de garantie de couverture.** Anthropic le dit dans la doc FR : "Bien que les examens de sécurité automatisés aident à identifier de nombreuses vulnérabilités courantes, ils doivent compléter, et non remplacer, vos pratiques de sécurité existantes." Aucun chiffre de précision ni de rappel n'est publié.
 
-{/* source: https://support.claude.com/fr/articles/11932705-examens-de-securite-automatises-dans-claude-code, consulté 2026-05-12 */}
-{/* source: https://github.com/anthropics/claude-code-security-review (README), consulté 2026-05-12 */}
+{/* source: https://support.claude.com/en/articles/11932705-automated-security-reviews-in-claude-code, consulté 2026-12-30 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 ## Intégrer la commande à un workflow DevSecOps
 
@@ -226,7 +224,7 @@ Dans l'autocomplete : tapez `/security-review`, descendez avec ↓ pour voir l'e
 
 ## Aller plus loin
 
-Au-delà de la commande slash, Anthropic propose un produit web nommé "Claude Code Security". C'est une offre Enterprise pour le scan continu d'une codebase complète, avec dashboard et suggestions de patches groupées. Au 2026-05-12, ce produit reste distinct de `/security-review` : la commande slash s'adresse à tous les plans payants individuels, le produit web vise les équipes Enterprise. Si vous arrivez sur cette page en cherchant le produit web, consultez la doc officielle Anthropic plutôt que cet article.
+Au-delà de la commande slash, Anthropic propose un produit web nommé "Claude Code Security". C'est une offre Enterprise pour le scan continu d'une codebase complète, avec dashboard et suggestions de patches groupées. À la date de consultation, ce produit reste distinct de `/security-review` : la commande slash et le produit web ont des disponibilités distinctes; vérifiez la documentation Anthropic actuelle pour les critères d’accès. Si vous arrivez sur cette page en cherchant le produit web, consultez la doc officielle Anthropic plutôt que cet article.
 
 Liens officiels à mettre en favori :
 

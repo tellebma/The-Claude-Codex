@@ -907,7 +907,7 @@ export const SITE_PAGES: ReadonlyArray<PageInfo> = [
       "Détecter et corriger les failles SQL, XSS, secrets en clair et 7 autres familles directement depuis Claude Code, en local ou en CI via GitHub Action.",
     priority: 0.8,
     changeFrequency: "monthly",
-    lastModified: "2026-05-12",
+    lastModified: "2026-12-30",
   },
   {
     path: "/reference",
@@ -1184,7 +1184,7 @@ export const SITE_PAGES: ReadonlyArray<PageInfo> = [
       "Avec l'explosion du code généré par IA, une CI/CD robuste n'est plus un bonus : c'est la ligne de défense. Guide pratique avec Red Team, Blue Team et Purple Team.",
     priority: 0.85,
     changeFrequency: "monthly",
-    lastModified: "2026-04-21",
+    lastModified: "2026-12-30",
   },
   {
     path: "/content/comprendre-claude-code-internals",

@@ -34,7 +34,7 @@ On the CI side, the GitHub Action needs a valid Claude API key stored as a repo 
 Anthropic's pitch is straightforward in the product blog post from 2025-08-06: turn a security review into a few-seconds gesture, baked into the coding workflow. Where a static scanner like Semgrep or Snyk applies a rule catalog (often calibrated against the OWASP Top 10), this AI security scanner leans on the model's reasoning to analyze code in context. The GitHub Action's README claims "deep semantic analysis" and "advanced false positive filtering", two promises you won't find in signature-based tools.
 
 {/* source: https://claude.com/blog/automate-security-reviews-with-claude-code, consulté 2026-12-30 */}
-{/* source: https://github.com/https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 Three practical differences from a classic scanner:
 
@@ -147,7 +147,7 @@ The README documents the Action options; check it before setting these values ex
 | `claudecode-timeout` | 20 minutes | Maximum analysis timeout |
 | `exclude-directories` | _none_ | Folders excluded from the scan (test fixtures, etc.) |
 
-{/* source: https://github.com/https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 <Callout type="tip" title="Default model">
 The current README lists `claude-opus-5-6` as the default model. This value can change; check the official README before setting a model explicitly.
@@ -168,7 +168,7 @@ Anthropic's help center formalizes five vulnerability families. The Action's REA
 | Dependency vulnerabilities | Vulnerable packages, typosquatting risks |
 
 {/* source: https://support.claude.com/en/articles/11932705-automated-security-reviews-in-claude-code, consulté 2026-12-30 */}
-{/* source: https://github.com/https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 This five-family layout works as a reading grid. In practice you'll also see findings around weak crypto or insecure default configurations: Anthropic maps these under "insecure data handling" or "dependency vulnerabilities" depending on the case.
 
@@ -178,7 +178,7 @@ This five-family layout works as a reading grid. In practice you'll also see fin
 The README for `anthropics/claude-code-security-review` warns that the Action is not hardened against prompt injection and should only review trusted PRs. It recommends requiring maintainer approval for contributions from external contributors. Treat the reviewed code and its findings as untrusted input.
 </Callout>
 
-{/* source: https://github.com/https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 Four more limits to keep in mind:
 
@@ -188,7 +188,7 @@ Four more limits to keep in mind:
 4. **No coverage guarantee.** Anthropic says it plainly in the help center: "While automated security reviews help identify many common vulnerabilities, they should complement, not replace, your existing security practices." No precision or recall numbers are published.
 
 {/* source: https://support.claude.com/en/articles/11932705-automated-security-reviews-in-claude-code, consulté 2026-12-30 */}
-{/* source: https://github.com/https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
+{/* source: https://github.com/anthropics/claude-code-security-review/blob/main/README.md, consulté 2026-12-30 */}
 
 ## Wiring the command into a DevSecOps workflow
 

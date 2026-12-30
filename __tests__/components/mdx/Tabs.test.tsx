@@ -116,15 +116,28 @@ describe("Tabs", () => {
   it("tab panels have correct aria-labelledby referencing their tab id", () => {
     render(<Tabs items={threeItems} />);
     const panels = screen.getAllByRole("tabpanel", { hidden: true });
+    const tabs = screen.getAllByRole("tab");
 
     panels.forEach((panel, index) => {
-      expect(panel).toHaveAttribute("aria-labelledby", `tab-${index}`);
-      expect(panel).toHaveAttribute("id", `tabpanel-${index}`);
+      expect(panel).toHaveAttribute("aria-labelledby", tabs[index].id);
+      expect(tabs[index]).toHaveAttribute("aria-controls", panel.id);
     });
+  });
 
-    const tabs = screen.getAllByRole("tab");
-    tabs.forEach((tab, index) => {
-      expect(tab).toHaveAttribute("id", `tab-${index}`);
-    });
+  it("keeps tab and panel ids unique across multiple instances", () => {
+    render(
+      <>
+        <Tabs items={threeItems} />
+        <Tabs items={threeItems} />
+      </>,
+    );
+
+    const elements = [
+      ...screen.getAllByRole("tab"),
+      ...screen.getAllByRole("tabpanel", { hidden: true }),
+    ];
+    const ids = elements.map((element) => element.id);
+
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

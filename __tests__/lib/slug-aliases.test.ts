@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { getAlternateLocalePath } from "@/lib/slug-aliases";
+import {
+  getAlternateLocalePath,
+  getAvailableLocalePaths,
+} from "@/lib/slug-aliases";
 
 /**
  * Regression guard pour les liens internes casses detectes par
@@ -113,5 +116,24 @@ describe("getAlternateLocalePath", () => {
     expect(
       getAlternateLocalePath("/getting-started/installation/", "fr", "es"),
     ).toBe("/getting-started/installation/");
+  });
+});
+
+describe("getAvailableLocalePaths", () => {
+  it("returns only locales whose translated slug exists", () => {
+    const paths = getAvailableLocalePaths(
+      "/content/security-best-practices/",
+      "en",
+      (locale) => {
+        if (locale === "fr") return ["bonnes-pratiques-securite"];
+        if (locale === "en") return ["security-best-practices"];
+        return [];
+      },
+    );
+
+    expect(paths).toEqual({
+      fr: "/content/bonnes-pratiques-securite/",
+      en: "/content/security-best-practices/",
+    });
   });
 });

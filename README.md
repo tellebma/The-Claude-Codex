@@ -12,7 +12,7 @@
 [![Code Smells](https://sonarqube.tellebma.fr/api/project_badges/measure?project=the-claude-codex&metric=code_smells&token=sqb_aa2be756f3c995c628c5e0fd7c1e506af46a5b1c)](https://sonarqube.tellebma.fr/project/issues?id=the-claude-codex&types=CODE_SMELL)
 [![Security Rating](https://sonarqube.tellebma.fr/api/project_badges/measure?project=the-claude-codex&metric=security_rating&token=sqb_aa2be756f3c995c628c5e0fd7c1e506af46a5b1c)](https://sonarqube.tellebma.fr/project/issues?id=the-claude-codex&types=VULNERABILITY)
 
-[![Next.js 14](https://img.shields.io/badge/Next.js-14-black?logo=next.js)](https://nextjs.org)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![License: open source](https://img.shields.io/badge/license-open--source-brightgreen)](#licence)
 
@@ -73,14 +73,16 @@ The Claude Codex est un site web open-source qui rend accessible à tous les bon
 
 | Technologie | Usage |
 |-------------|-------|
-| **Next.js 14** | App Router, Static Export (SSG) |
-| **TypeScript** | Mode strict, pas de `any` |
-| **Tailwind CSS** | Utility-first styling |
-| **MDX** | Contenu éditorial (next-mdx-remote + gray-matter) |
+| **Next.js 16** | App Router, Static Export (SSG) |
+| **React 19 + TypeScript** | Composants fonctionnels, mode strict |
+| **Tailwind CSS 4** | Utility-first styling |
+| **MDX 3** | Compilation avec `@mdx-js/mdx`, frontmatter avec `gray-matter` |
+| **next-intl 4** | Routes statiques en français, anglais et espagnol |
 | **Framer Motion** | Animations reveal-on-scroll |
 | **Lucide React** | Icônes |
 | **next-themes** | Dark/light mode |
-| **Nginx Alpine** | Serveur Docker avec Brotli + headers de sécurité |
+| **Docker** | Image Node 24 Alpine servant l’export avec `http-server` |
+| **Firebase Hosting** | Hébergement de production, redirections et headers de sécurité |
 
 ## Démarrage rapide
 
@@ -115,39 +117,17 @@ Le site sera accessible sur `http://localhost:8080`.
 ## Structure du projet
 
 ```
-/content                  Fichiers MDX du contenu éditorial
-  /getting-started        4 pages Getting Started
-/src
-  /app                    Pages et layouts (App Router)
-    /getting-started      Guide d'installation + [slug] dynamique
-    /mcp                  Guide MCP
-    /plugins              Section Plugins
-    /skills               Guide Skills
-    /agents               Section Agents
-    /prompting            Guide Prompting
-    /configurator         Configurateur interactif
-    /future               Vision et futur
-    /content              Pages MDX dynamiques
-    globals.css           Variables CSS et design system
-    layout.tsx            Layout racine avec SEO
-    page.tsx              Landing page
-    sitemap.ts            Sitemap XML auto-généré
-    robots.ts             Configuration robots.txt
-  /components
-    /layout               Header, Footer, Logo, ThemeToggle, SectionLayout, SectionSidebar
-    /ui                   Composants réutilisables (Callout, CodeBlock, PathCard, etc.)
-    /mdx                  Composants MDX (Card, Tabs, Steps, MdxRenderer)
-  /lib
-    mdx.ts                Pipeline MDX (lecture, compilation, validation)
-    metadata.ts           Helper SEO centralisé
-    structured-data.ts    JSON-LD (Article, HowTo, BreadcrumbList)
-    search-index.ts       Index de recherche statique
-    section-navigation.ts Navigation latérale par section
-/nginx
-  nginx.conf              Configuration Nginx avec Brotli, headers de sécurité
-/public                   Assets statiques (logo, og images)
-Dockerfile                Build multi-stage optimisé (< 50 MB)
-docker-compose.yml        Déploiement one-click
+/content/{fr,en,es}       Pages de documentation et articles MDX par langue
+/messages                Traductions de l’interface next-intl
+/src/app/[locale]        Pages et layouts App Router préfixés par locale
+/src/components          Composants d’interface, layout et MDX
+/src/data                Données de pages, navigation et contenus structurés
+/src/i18n                Configuration next-intl et navigation typée
+/src/lib                 Pipeline MDX, métadonnées, analytics et utilitaires
+/public                  Images, icônes et autres assets statiques
+/scripts                 Génération et contrôles du contenu statique
+Dockerfile               Build multi-stage Node 24 + http-server
+firebase.json            Headers, redirections et répertoire statique Firebase
 ```
 
 ## Commandes
@@ -181,7 +161,7 @@ Exécuté en parallèle pour un feedback rapide (≈ 4–6 min total) :
 - **lychee** — vérif liens cassés sur `out/**/*.html` avec cache 1 jour
 - **e2e-smoke** — Playwright chromium sur le build statique (smoke tests)
 - **sonarqube** — scan self-hosted + quality gate bloquant
-- **deploy-preview** — déploiement Vercel preview **uniquement après** validation de tous les autres jobs
+- **deploy-firebase-preview** — déploiement sur un canal Firebase Preview après le job `build` (pour les PR du dépôt, hors forks)
 
 ### `.github/workflows/develop-merge.yml` — sur `push develop`
 
@@ -224,13 +204,15 @@ Semantic-release (changelog + tag git + release GitHub).
 
 ## Sécurité
 
-Le site est déployé avec une configuration Nginx durcie incluant :
+Firebase Hosting applique les headers de sécurité définis dans `firebase.json` :
 - Content Security Policy (CSP)
-- HTTP Strict Transport Security (HSTS) conditionnel
+- HTTP Strict Transport Security (HSTS)
 - X-Frame-Options, X-Content-Type-Options
 - Referrer-Policy, Permissions-Policy
-- Conteneur en lecture seule, utilisateur non-root
-- Compression Brotli pré-calculée
+
+L’image Docker sert les fichiers statiques via `http-server` sur le port 8080 et
+tourne avec un utilisateur non-root. La configuration Nginx conservée dans
+`nginx/` n’est pas utilisée par le Dockerfile actuel.
 
 ## Accessibilité
 

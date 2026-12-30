@@ -4,7 +4,7 @@ description: "Ce que les system prompts fuités révèlent sur l'architecture in
 section: "content"
 order: 14
 datePublished: "2026-05-12"
-dateModified: "2026-06-03"
+dateModified: "2026-12-30"
 themes: ["guide", "tooling"]
 ---
 
@@ -42,22 +42,22 @@ Quatre dépôts GitHub publient des extractions plus ou moins récentes. Voici l
 
 | Dépôt | Owner | Licence | Étoiles | Couverture Claude Code |
 |---|---|---|---|---|
-| [`system_prompts_leaks`](https://github.com/asgeirtj/system_prompts_leaks) | asgeirtj | MIT | ~40 100 | Dossier dédié [`Anthropic/claude-code/`](https://github.com/asgeirtj/system_prompts_leaks/tree/main/Anthropic/Claude%20Code), prompts versionnés par modèle (au 2026-06-03) |
+| [`system_prompts_leaks`](https://github.com/asgeirtj/system_prompts_leaks) | asgeirtj | MIT | ~40 100 | Archives communautaires de prompts; le chemin Claude Code cité précédemment n'est plus accessible |
 | [`system-prompts-and-models-of-ai-tools`](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools) | x1xhlol | GPL-3.0 | ~137 000 | Dossier `Anthropic/` (Claude Code mentionné dans le README mais sous-dossier dédié non visible au listing) |
 | [`CL4R1T4S`](https://github.com/elder-plinius/CL4R1T4S) | elder-plinius | AGPL-3.0 | ~26 100 | Dossier `ANTHROPIC/` avec un fichier `Claude_Code_03-04-24.md` |
 | [`TheBigPromptLibrary`](https://github.com/0xeb/TheBigPromptLibrary) | 0xeb | MIT | ~5 000 | Pas d'entrée Claude Code identifiée sur la page d'accueil au 2026-05-12 |
 
-Pour un travail sérieux, [`asgeirtj/system_prompts_leaks`](https://github.com/asgeirtj/system_prompts_leaks) est le plus exploitable : version datée, fichier dédié, et un historique git visible pour reconstituer l'évolution.
+Ces dépôts sont des archives communautaires, pas des sources officielles. Le chemin Claude Code cité dans les premières versions de cet article n'est plus accessible. Pour connaître le comportement actuel, consulte la documentation officielle d'Anthropic; traite les extraits ci-dessous comme des instantanés historiques.
 
 ## Architecture interne révélée
 
 ### Les tools réellement exposés à l'agent
 
-Le dossier [`Anthropic/claude-code/`](https://github.com/asgeirtj/system_prompts_leaks/tree/main/Anthropic/Claude%20Code) du dépôt [asgeirtj](https://github.com/asgeirtj/system_prompts_leaks) liste explicitement les outils chargés par défaut : `Agent`, `Bash`, `Edit`, `Read`, `Write`, `ScheduleWakeup`, `ToolSearch`, `Skill`. Une seconde catégorie regroupe les **deferred tools**, chargés à la demande via `ToolSearch` pour économiser le contexte : `AskUserQuestion`, `CronCreate`, `EnterPlanMode`, `Monitor`, `NotebookEdit`, `SendMessage`, `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`, `WebFetch`, `WebSearch`...
+L'extrait v2.1.120 consulté le 12 mai 2026 listait les outils `Agent`, `Bash`, `Edit`, `Read`, `Write`, `ScheduleWakeup`, `ToolSearch` et `Skill`, puis des **deferred tools** chargés à la demande. L'ancienne URL de cet extrait ne répond plus; cette liste ne décrit pas les outils disponibles dans les versions actuelles.
 
-{/* source: https://github.com/asgeirtj/system_prompts_leaks/tree/main/Anthropic/Claude%20Code (ex claude-code.md v2.1.120 consulté 2026-05-12, devenu dossier versionné, re-vérifié 2026-06-03) */}
+{/* source historique : https://github.com/asgeirtj/system_prompts_leaks, extrait v2.1.120 consulté 2026-05-12; ancienne URL de l'extrait indisponible au 2026-12-30 */}
 
-Cette distinction est intéressante. Tous les outils ne sont pas chargés en permanence : ce sont les outils "souvent utilisés" qui sont actifs par défaut, et l'agent doit explicitement demander le schéma des autres avant de pouvoir les invoquer. C'est une optimisation de tokens directement applicable à tes propres agents : si tu construis un workflow custom via le SDK, n'expose que le strict nécessaire et délègue le reste à un mécanisme de découverte.
+Cette distinction décrivait cet instantané précis. Elle reste une idée de conception utile pour tes agents, mais ne permet pas de déduire le chargement des outils dans une version actuelle de Claude Code.
 
 ### Les hooks officiels confirmés par la doc
 

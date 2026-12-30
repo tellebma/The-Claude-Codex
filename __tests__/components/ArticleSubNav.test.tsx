@@ -5,10 +5,16 @@ import { ArticleSubNav } from "@/components/layout/ArticleSubNav";
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
+    locale,
     children,
     className,
-  }: Readonly<{ href: string; children: React.ReactNode; className?: string }>) => (
-    <a href={href} className={className}>
+  }: Readonly<{
+    href: string;
+    locale?: string;
+    children: React.ReactNode;
+    className?: string;
+  }>) => (
+    <a href={href} data-locale={locale} className={className}>
       {children}
     </a>
   ),
@@ -19,6 +25,7 @@ describe("ArticleSubNav", () => {
     render(
       <ArticleSubNav
         currentLocale="fr"
+        alternateLocaleLinks={[]}
         ariaLabelBreadcrumb="Fil d'Ariane"
         crumbs={[
           { label: "Accueil", href: "/" },
@@ -39,6 +46,7 @@ describe("ArticleSubNav", () => {
     const { container } = render(
       <ArticleSubNav
         currentLocale="fr"
+        alternateLocaleLinks={[]}
         ariaLabelBreadcrumb="Fil"
         crumbs={[
           { label: "Home", href: "/" },
@@ -51,11 +59,14 @@ describe("ArticleSubNav", () => {
     expect(links[0]).toHaveAttribute("href", "/");
   });
 
-  it("renders the lang switcher pill when otherLocaleHref is provided", () => {
+  it("renders links to each available alternate locale", () => {
     render(
       <ArticleSubNav
-        currentLocale="fr"
-        otherLocaleHref="/content/intro/"
+        currentLocale="es"
+        alternateLocaleLinks={[
+          { locale: "fr", href: "/content/intro/" },
+          { locale: "en", href: "/content/intro/" },
+        ]}
         ariaLabelBreadcrumb="Fil"
         crumbs={[{ label: "Article" }]}
       />
@@ -63,14 +74,22 @@ describe("ArticleSubNav", () => {
     // RG2-01 typescript:S6819 : role="group" remplace par <nav aria-label>
     const langSwitcher = screen.getByRole("navigation", { name: "Langue" });
     expect(langSwitcher).toBeInTheDocument();
-    expect(screen.getByText("FR")).toBeInTheDocument();
-    expect(screen.getByText("EN")).toBeInTheDocument();
+    expect(screen.getByText("ES")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "FR" })).toHaveAttribute(
+      "data-locale",
+      "fr",
+    );
+    expect(screen.getByRole("link", { name: "EN" })).toHaveAttribute(
+      "data-locale",
+      "en",
+    );
   });
 
-  it("does not render the lang switcher when otherLocaleHref is missing", () => {
+  it("does not render the lang switcher when no alternate locale exists", () => {
     render(
       <ArticleSubNav
         currentLocale="fr"
+        alternateLocaleLinks={[]}
         ariaLabelBreadcrumb="Fil"
         crumbs={[{ label: "Article" }]}
       />

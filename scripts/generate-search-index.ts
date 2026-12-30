@@ -50,7 +50,12 @@ function walkMdx(dir: string): string[] {
 function stripMdx(raw: string): string {
   let out = raw;
   out = out.replaceAll(/^\s*(import|export)[^\n]*\n/gm, "");
-  out = out.replaceAll(/<([A-Z][A-Za-z0-9]*)\b[\s\S]*?\/>/g, " ");
+  // Don't let a self-closing component match begin at a block component and
+  // consume its prose up to a later self-closing component.
+  out = out.replaceAll(
+    /<([A-Z][A-Za-z0-9]*)\b(?:(?!<[A-Z][A-Za-z0-9]*\b)[\s\S])*?\/>/g,
+    " ",
+  );
   out = out.replaceAll(/<([A-Z][A-Za-z0-9]*)\b[^>]*>/g, " ");
   out = out.replaceAll(/<([A-Z][A-Za-z0-9]*)\b[\s\S]*?>/g, " ");
   out = out.replaceAll(/<\/[A-Z][A-Za-z0-9]*>/g, " ");

@@ -1,0 +1,127 @@
+---
+title: "Harness engineering for coding agents"
+description: "A practical guide to the environment around a coding agent: repository context, tools, execution, permissions, verification, state, and recovery."
+datePublished: "2026-12-30"
+dateModified: "2026-12-30"
+order: 37
+themes: ["guide", "architecture"]
+---
+
+A coding agent can read, edit, and test a repository. The model is only one part of that setup. It also needs context, tools, access rules, and a way to check its work. The environment and the loop connecting those pieces form the agent’s **harness**.
+
+Think of the agent as a developer joining a team. A clear task helps it understand what to do. To deliver reliably, it also needs a navigable codebase, documented commands, a suitable workspace, and checks it can run.
+
+Harness engineering means designing and improving that system around the model. OpenAI describes work on repository legibility, tool access, observability, and validation loops. Anthropic’s research on long-running agents shows why explicit state and verifiable steps matter across sessions. These are useful design examples, not a universal recipe.
+
+{/* source: https://openai.com/index/harness-engineering/ and https://www.anthropic.com/research/effective-harnesses-for-long-running-agents, consulted 2026-12-30 */}
+
+## A harness is more than a prompt
+
+A prompt describes the goal and constraints of a task. The harness shapes what the agent can see and do, how it checks a change, and how work resumes after an interruption.
+
+| Layer | Design question | Concrete example |
+|---|---|---|
+| Context | Where is the project’s source of truth? | A short `CLAUDE.md` that links to architecture and useful commands |
+| Task contract | How do we know the work is done? | A ticket with expected behavior, boundaries, and acceptance criteria |
+| Tools | Which actions can the agent take? | Read, edit, shell, tests, browser, or focused domain tools |
+| Environment | Where do those actions run? | An isolated worktree with dependencies and test data |
+| Permissions | Which actions need approval? | Separate controls for repository writes, network, secrets, and deployment |
+| Feedback | How can it tell whether the change works? | Tests, lint, type checks, browser checks, and useful logs |
+| State and recovery | How can another session continue? | A plan, a coherent commit, and a short progress note |
+
+A multi-agent system is only one possible orchestration strategy. Adding agents without improving context, tools, or verification can multiply noise and file conflicts.
+
+## Make the repository legible
+
+Give the agent a map, not an encyclopedia. The repository entry point should summarize stable conventions and point to detailed sources of truth. Keep temporary constraints in the ticket or task plan.
+
+A useful map includes:
+
+- the important directories and their responsibilities;
+- commands to install, run, and verify the project;
+- security boundaries and files that are out of scope;
+- documents to consult for each type of task.
+
+Every written rule should have a reason or a check. If a script, lint rule, or CI job can enforce it, automate the check. Documentation becomes a map of the system, not a substitute for guardrails.
+
+{/* source: https://openai.com/index/harness-engineering/, sections “We made repository knowledge the system of record” and “Agent legibility is the goal”, consulted 2026-12-30 */}
+
+For Claude Code, `CLAUDE.md` can direct the agent to project conventions. Permission settings and hooks can add controls around those instructions. Check the current official references for exact configuration because product behavior changes.
+
+{/* source: https://code.claude.com/docs/en/hooks and https://code.claude.com/docs/en/permissions, consulted 2026-12-30 */}
+
+## Build a minimal harness
+
+You do not need an agent platform to start. For one repeatable task, assemble a small and controlled environment.
+
+### 1. Write a task contract
+
+Describe the expected behavior, files out of scope, and completion criteria. Prefer “the form rejects an invalid address and shows an accessible error” over “improve the form.”
+
+Separate hard constraints from preferences. A hard constraint might be “do not change the public API schema.” A preference might be “keep the component close to its tests.” The agent can then make trade-offs without guessing what is negotiable.
+
+### 2. Provide the right context
+
+Share entry-point files, local conventions, nearby examples, and project commands. Do not copy an entire manual into every task. Link to the relevant source and ask the agent to consult it when needed.
+
+### 3. Limit tools and scope
+
+Choose access based on the task. An agent analyzing a bug may not need network access or deployment credentials. An agent editing a component may not need a general-purpose shell.
+
+In Claude Code, permission rules can pre-approve, deny, or ask for approval for specific actions. Hooks can react at points in a session lifecycle. Keep critical checks in controls the model cannot simply ignore, such as environment permissions, required tests, and protected-branch rules.
+
+{/* source: https://code.claude.com/docs/en/permissions and https://code.claude.com/docs/en/hooks, consulted 2026-12-30 */}
+
+### 4. Make verification executable
+
+Give exact commands and their order. A typical loop might be:
+
+```bash
+npm run lint
+npm run type-check
+npm run test
+```
+
+Add a browser test or a guided manual check when visible behavior matters. A successful process exit does not by itself prove that the user journey works.
+
+### 5. Make recovery straightforward
+
+Work should be understandable after an interruption. Ask the agent to leave Git in a coherent state, list the commands it ran, and note what remains. For work spanning sessions, keep progress in a versioned file or the project’s tracking system.
+
+Anthropic describes a pattern for long-running agents: an initialization phase prepares the environment, then work sessions make incremental progress and leave recovery artifacts. You can apply the idea without copying the exact implementation.
+
+{/* source: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents, sections “Environment management” and “Getting up to speed”, consulted 2026-12-30 */}
+
+## Roll it out in four steps
+
+1. **Choose one workflow.** Start with a frequent task whose result can be checked, such as fixing a regression with a focused test.
+2. **Set a baseline.** Record review time, human rework, and defects that escape today. Without a comparison point, it is hard to tell whether the harness improves the work.
+3. **Fix observed friction.** If the agent cannot find the right command, document it. If it edits too much, narrow the scope. If it reports success without checking, make verification explicit and executable.
+4. **Expand after repeated success.** Add a second task type or another automation step only when the first workflow is stable.
+
+Measure the delivered result, regressions, recovery time, and review effort. Lines produced or tool calls alone do not measure value.
+
+## Common failures and harness responses
+
+| Symptom | Likely cause | Change to try |
+|---|---|---|
+| The agent repeats commands or explores the whole repository | Missing entry point or opaque commands | Add a repository map and startup script |
+| It edits unrelated areas | Task contract is too broad | Name the files in scope and define a stop condition |
+| It says “done” while the feature is broken | Verification is too weak | Add a test that exercises real behavior |
+| A new session starts the work over | State is not persistent | Leave a short plan, a commit, and a recovery note |
+| A tool takes an overly broad action | Permission is too permissive | Narrow its scope and isolate external effects |
+| Logs expose sensitive data | Telemetry has no collection policy | Redact secrets and limit retention |
+
+## Put security boundaries outside the prompt
+
+An agent can encounter hostile instructions in an issue, README, web page, or tool output. Treat that content as untrusted data. Do not give the process more secrets, network access, or write permissions than it needs.
+
+Separate work environments, protect branches, keep secrets out of logs, and require human review for irreversible effects such as publishing, deleting data, or changing infrastructure. A prompt can ask the agent to follow these rules; it cannot replace enforcement by the environment.
+
+For related topics, see the [`CLAUDE.md` guide](/prompting/claude-md), the [hooks guide](/advanced/hooks), and the [permissions and sandbox guide](/advanced/permissions-sandbox).
+
+To put these ideas into practice, continue with the [coding-agent eval tutorial](/content/evaluating-coding-agents) or the guide to [long-running agents and handoffs](/content/long-running-agents-and-handoffs).
+
+## Takeaway
+
+A useful harness makes the right action easy to find, hard to misuse, and simple to verify. Start with a legible repository, narrow scope, measured permissions, and checks that observe real outcomes. Add automation or specialist agents where failure evidence shows a need.

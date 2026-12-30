@@ -4,7 +4,7 @@ description: "Lo que los system prompts filtrados revelan sobre la arquitectura 
 section: "content"
 order: 14
 datePublished: "2026-05-12"
-dateModified: "2026-06-03"
+dateModified: "2026-12-30"
 themes: ["guide", "tooling"]
 ---
 
@@ -42,22 +42,22 @@ Cuatro repositorios de GitHub publican extracciones más o menos recientes. Este
 
 | Repositorio | Owner | Licencia | Estrellas | Cobertura Claude Code |
 |---|---|---|---|---|
-| [`system_prompts_leaks`](https://github.com/asgeirtj/system_prompts_leaks) | asgeirtj | MIT | ~40 100 | Carpeta dedicada [`Anthropic/claude-code/`](https://github.com/asgeirtj/system_prompts_leaks/tree/main/Anthropic/Claude%20Code), prompts versionados por modelo (a 2026-06-03) |
+| [`system_prompts_leaks`](https://github.com/asgeirtj/system_prompts_leaks) | asgeirtj | MIT | ~40 100 | Archivos comunitarios de prompts; la ruta de Claude Code citada antes ya no está disponible |
 | [`system-prompts-and-models-of-ai-tools`](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools) | x1xhlol | GPL-3.0 | ~137 000 | Carpeta `Anthropic/` (Claude Code mencionado en el README pero sin subcarpeta dedicada visible en el listado) |
 | [`CL4R1T4S`](https://github.com/elder-plinius/CL4R1T4S) | elder-plinius | AGPL-3.0 | ~26 100 | Carpeta `ANTHROPIC/` con un archivo `Claude_Code_03-04-24.md` |
 | [`TheBigPromptLibrary`](https://github.com/0xeb/TheBigPromptLibrary) | 0xeb | MIT | ~5 000 | Sin entrada de Claude Code identificada en la página de inicio a 2026-05-12 |
 
-Para un trabajo serio, [`asgeirtj/system_prompts_leaks`](https://github.com/asgeirtj/system_prompts_leaks) es el más aprovechable: versión fechada, archivo dedicado, e historial git visible para reconstruir la evolución.
+Estos repositorios son archivos comunitarios, no fuentes oficiales. La ruta de Claude Code citada en versiones anteriores de este artículo ya no está disponible. Para conocer el comportamiento actual, consulta la documentación oficial de Anthropic; trata los extractos siguientes como instantáneas históricas.
 
 ## Arquitectura interna revelada
 
 ### Las herramientas realmente expuestas al agente
 
-La carpeta [`Anthropic/claude-code/`](https://github.com/asgeirtj/system_prompts_leaks/tree/main/Anthropic/Claude%20Code) del repositorio de [asgeirtj](https://github.com/asgeirtj/system_prompts_leaks) lista explícitamente las herramientas cargadas por defecto: `Agent`, `Bash`, `Edit`, `Read`, `Write`, `ScheduleWakeup`, `ToolSearch`, `Skill`. Una segunda categoría agrupa los **deferred tools**, cargados bajo demanda mediante `ToolSearch` para ahorrar contexto: `AskUserQuestion`, `CronCreate`, `EnterPlanMode`, `Monitor`, `NotebookEdit`, `SendMessage`, `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`, `WebFetch`, `WebSearch`...
+El extracto v2.1.120 consultado el 12 de mayo de 2026 enumeraba `Agent`, `Bash`, `Edit`, `Read`, `Write`, `ScheduleWakeup`, `ToolSearch` y `Skill`, seguidos de **deferred tools** cargados bajo demanda. La antigua URL del extracto ya no responde; esta lista no describe las herramientas disponibles en las versiones actuales.
 
-{/* source: https://github.com/asgeirtj/system_prompts_leaks/tree/main/Anthropic/Claude%20Code (ex claude-code.md v2.1.120 consultado 2026-05-12, convertido en carpeta versionada, revisado de nuevo 2026-06-03) */}
+{/* fuente histórica: https://github.com/asgeirtj/system_prompts_leaks, extracto v2.1.120 consultado 2026-05-12; antigua URL del extracto no disponible el 2026-12-30 */}
 
-Esta distinción es interesante. No todas las herramientas están cargadas de forma permanente: son las herramientas "usadas a menudo" las que están activas por defecto, y el agente debe pedir explícitamente el esquema de las demás antes de poder invocarlas. Es una optimización de tokens directamente aplicable a tus propios agentes: si construyes un flujo de trabajo personalizado con el SDK, expón solo lo estrictamente necesario y delega el resto a un mecanismo de descubrimiento.
+Esta distinción describía esa instantánea concreta. Sigue siendo una idea útil para diseñar tus agentes, pero no permite deducir cómo Claude Code carga las herramientas en una versión actual.
 
 ### Los hooks oficiales confirmados por la documentación
 

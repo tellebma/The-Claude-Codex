@@ -386,8 +386,8 @@ Content`;
 // ----------------------------------------------------------------------------
 
 describe("countAllSections", () => {
-  it("returns 10 (les 10 sections actives definies en SECTIONS_FOR_COUNT)", () => {
-    expect(countAllSections()).toBe(10);
+  it("returns 13 (les 13 sections actives definies en SECTIONS_FOR_COUNT)", () => {
+    expect(countAllSections()).toBe(13);
   });
 });
 

@@ -1,0 +1,173 @@
+---
+title: "Long-running agents: keeping work on track across sessions"
+description: "A practical guide to running a coding agent across multiple sessions with verifiable tasks, durable handoffs, Git checkpoints, safe recovery, and human review."
+datePublished: "2026-12-30"
+dateModified: "2026-12-30"
+order: 39
+themes: ["tutorial", "architecture", "productivity"]
+---
+
+A coding task that takes hours often spans several sessions. A context window ends, a machine restarts, or you come back the next day. The next session should not have to guess what was done.
+
+The answer is not to paste the entire conversation into a huge prompt. Leave enough durable state for a fresh session to verify the current situation and make the next change without repeating assumptions.
+
+Anthropic describes a useful setup for longer tasks: an initial session prepares the environment, then later sessions make small increments and leave handoff artifacts. This is a research approach, not a universal recipe. The practices below also work with other coding agents.
+
+{/* source: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents, consulté 2026-12-30 */}
+
+## What needs to survive a handoff
+
+Each new session needs four things:
+
+1. **The expected result**: a short list of observable behaviors.
+2. **The repository state**: branch, modified files, commits, and checks already run.
+3. **The next step**: one concrete action small enough to complete in a session.
+4. **The boundaries**: off-limits areas, decisions that need approval, and commands not to repeat.
+
+A work log helps recover context. The repository, tests, and acceptance criteria remain the source of truth for whether the work is actually done.
+
+## Tutorial: set up the handoff
+
+### Step 1: isolate the work and record the starting point
+
+Check the repository before editing. If other work is in flight, create a dedicated branch or worktree first. A worktree gives each branch its own working directory, so a long task does not overwrite another task’s changes.
+
+```bash
+git status --short --branch
+git worktree add ../agent-long-running -b feat/long-running-agent
+cd ../agent-long-running
+```
+
+Do not run these commands blindly when the repository has uncommitted changes. Identify those changes and confirm where the new work belongs.
+
+With Claude Code, a conversation is tied to a directory. Sessions can be resumed, and worktrees isolate files on separate branches. Resuming a conversation helps restore the thread, but it does not replace a durable work state in the repository.
+
+{/* source: https://code.claude.com/docs/en/how-claude-code-works, consulté 2026-12-30 */}
+{/* source: https://code.claude.com/docs/en/common-workflows, consulté 2026-12-30 */}
+
+### Step 2: turn the request into small, verifiable outcomes
+
+Break work down by visible behavior, not vague layers such as “do the backend” or “clean up the frontend.” Each task should be verifiable without interpreting the agent’s intent.
+
+For a file-import feature, the list could look like this:
+
+```markdown
+- [ ] Reject a file with an unsupported extension.
+- [ ] Import a valid file and show its name.
+- [ ] Show a readable error when the file cannot be read.
+- [ ] Add tests for all three cases.
+```
+
+Give each task an acceptance criterion and a check. Keep tasks small enough for a session to complete one and leave the repository in a clear state.
+
+### Step 3: write a durable work log
+
+Add a simple file such as `WORKLOG.md`. It does not need to tell the whole conversation. It should answer “where are we?” and “what should happen next?”
+
+```markdown
+# Work state
+
+Goal: import a valid file and report read errors.
+
+## Verified state
+- Branch: feat/long-running-agent
+- Done: extension validation and related unit tests
+- Check: `npm run test -- import-file.test.ts` (passed)
+- Not checked: full browser flow
+
+## Next action
+- Add the error state to the import form.
+- Verify the message with an unreadable file.
+
+## Decisions and boundaries
+- Do not change the storage format.
+- Do not add a dependency without approval.
+```
+
+Record facts the next session can confirm. Write “not checked” rather than turning a guess into a completed task. If the plan changes, update the acceptance criteria and briefly explain why.
+
+### Step 4: make progress in vertical slices
+
+At each session, ask the agent to:
+
+1. read the criteria, work log, and Git state;
+2. pick the next incomplete task;
+3. inspect relevant code before changing it;
+4. make the change and run its planned check;
+5. record the exact result and next action.
+
+A check is not “the tests look good.” Record the command, its result, and what it does not cover. A green unit-test suite does not prove that a complete browser flow works.
+
+```text
+Work on one incomplete task in WORKLOG.md.
+Before editing, check the branch, diff, and relevant files.
+Do not change acceptance criteria just to make the task pass.
+Run the planned check and report its exact result.
+Update WORKLOG.md with confirmed facts and the next action.
+Do not push or delete data.
+```
+
+If the repository has a commit convention, create a checkpoint only when the change is coherent and verified. A commit provides a recovery point; it does not replace review or evidence that the behavior is correct.
+
+Anthropic points to two failure patterns in multi-session work: trying to build everything at once, then declaring the work done merely because the repository already contains a lot of code. An acceptance list and incremental progress help reduce these risks.
+
+{/* source: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents, consulté 2026-12-30 */}
+
+## Resume after an interruption
+
+The next session should read before it writes. Compare the work log with the repository itself:
+
+```bash
+git status --short --branch
+git log -5 --oneline
+git diff --stat
+```
+
+Then reread the acceptance criteria and confirm that the checks recorded in `WORKLOG.md` still match this checkout. If a test fails now, do not mark the task done because it passed yesterday.
+
+In Claude Code, `claude --continue` resumes the most recent conversation in the current directory; `claude --resume` lets you choose a session. If you start a fresh session instead, provide the worktree path, the log, and the task to resume. Resuming a session preserves the conversation thread, but the branch and files remain the source of truth for code.
+
+{/* source: https://code.claude.com/docs/en/cli-reference, consulté 2026-12-30 */}
+
+### A compact handoff format
+
+When a session ends, ask the agent for a note in this format:
+
+```text
+Goal: …
+Done: … (evidence: command, test, or observed file)
+In progress: …
+Blocked by: …
+Git state: branch …, modified files …, commits …
+Next: … (one concrete action)
+Needs human review: …
+```
+
+A good handoff makes uncertainty visible. “The form is probably done” is less useful than “the form shows the error, but the browser test has not run.”
+
+## Safer recovery: mistakes to avoid
+
+- **Give the agent an oversized mission**: it mixes decisions and leaves a half-finished change. Split work into testable slices.
+- **Write a long narrative log**: conversation details go stale quickly. Keep criteria, evidence, decisions, and the next step.
+- **Mark a task done without evidence**: keep the exact check result and its limits.
+- **Let several agents edit the same worktree**: isolate branches or assign distinct files.
+- **Run a destructive command to “clean things up”**: do not run `git reset --hard`, `git clean`, or a destructive migration without understanding the changes and getting the required approval.
+- **Put secrets in the handoff**: record variable names or where access is configured, never their values.
+
+A worktree separates files; it does not make commands safe by itself. Keep permissions to the minimum needed and enable a sandbox when it fits the environment. In Claude Code, permissions decide whether a command can start; sandboxing can then limit file writes and network connections. Check the effective configuration before delegating autonomous work.
+
+{/* source: https://code.claude.com/docs/en/sandboxing, consulté 2026-12-30 */}
+
+## When to stop the agent
+
+Stop the session when the next task is too large, a product or security decision is missing, a test finds an issue outside scope, or the agent cannot produce a reliable check. Ask for a handoff and resume after resolving the blocker.
+
+Before merging, a person should review the diff, tests, permission changes, and possible external effects. Check that the work log does not claim tasks are done without evidence. A long-running task is complete when the result is inspectable and the repository is in a clean state, not just when the conversation stops.
+
+## Next steps
+
+- [Multi-agent orchestration](/agents/orchestration/) for task breakdown and coordination.
+- [Harness engineering for coding agents](/content/harness-engineering-for-coding-agents) for environment design and guardrails.
+- [Evaluating coding agents](/content/evaluating-coding-agents) for turning failures into repeatable checks.
+- [Headless mode and CI/CD](/advanced/headless-ci/) for agent tasks in a pipeline with explicit checks.
+- [Permissions and sandboxing](/advanced/permissions-sandbox/) for execution boundaries.

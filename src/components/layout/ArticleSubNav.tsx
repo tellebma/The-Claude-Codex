@@ -1,5 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import { ChevronRight } from "lucide-react";
+import type { Locale } from "@/i18n/config";
 
 interface BreadcrumbItem {
   readonly label: string;
@@ -8,9 +9,12 @@ interface BreadcrumbItem {
 
 interface ArticleSubNavProps {
   readonly crumbs: ReadonlyArray<BreadcrumbItem>;
-  readonly currentLocale: "fr" | "en";
-  /** Path on the OTHER locale, ex: "/en/content/intro" if currentLocale=fr. */
-  readonly otherLocaleHref?: string;
+  readonly currentLocale: Locale;
+  /** Paths without locale prefixes, for locales with an available translation. */
+  readonly alternateLocaleLinks: ReadonlyArray<{
+    readonly locale: Locale;
+    readonly href: string;
+  }>;
   readonly ariaLabelBreadcrumb: string;
 }
 
@@ -27,10 +31,9 @@ interface ArticleSubNavProps {
 export function ArticleSubNav({
   crumbs,
   currentLocale,
-  otherLocaleHref,
+  alternateLocaleLinks,
   ariaLabelBreadcrumb,
 }: ArticleSubNavProps) {
-  const otherLocale = currentLocale === "fr" ? "en" : "fr";
   const lastIndex = crumbs.length - 1;
 
   return (
@@ -76,7 +79,7 @@ export function ArticleSubNav({
           })}
         </nav>
 
-        {otherLocaleHref && (
+        {alternateLocaleLinks.length > 0 && (
           <nav
             className="inline-flex gap-1 rounded-full border border-[color:var(--border-default)] bg-[color:var(--bg-elevated)] p-0.5 text-xs"
             aria-label="Langue"
@@ -84,12 +87,16 @@ export function ArticleSubNav({
             <span className="rounded-full bg-brand-500 px-3 py-1 font-semibold text-[color:var(--fg-on-brand)]">
               {currentLocale.toUpperCase()}
             </span>
-            <Link
-              href={otherLocaleHref}
-              className="rounded-full px-3 py-1 font-semibold text-[color:var(--fg-muted)] transition-colors hover:text-[color:var(--fg-primary)]"
-            >
-              {otherLocale.toUpperCase()}
-            </Link>
+            {alternateLocaleLinks.map(({ locale, href }) => (
+              <Link
+                key={locale}
+                href={href}
+                locale={locale}
+                className="rounded-full px-3 py-1 font-semibold text-[color:var(--fg-muted)] transition-colors hover:text-[color:var(--fg-primary)]"
+              >
+                {locale.toUpperCase()}
+              </Link>
+            ))}
           </nav>
         )}
       </div>

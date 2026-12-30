@@ -1,7 +1,8 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getMdxBySlug, getAllMdxSlugs, getAllMdxFiles } from "@/lib/mdx";
-import { defaultLocale } from "@/i18n/config";
+import { defaultLocale, locales, type Locale } from "@/i18n/config";
 import { MdxRenderer } from "@/components/mdx/MdxRenderer";
 import { ArticleSubNav } from "@/components/layout/ArticleSubNav";
 import { ArticleHero } from "@/components/layout/ArticleHero";
@@ -19,6 +20,10 @@ import {
 import { getPageFaqs } from "@/data/page-faqs";
 import { getPageExtraSchemas } from "@/data/page-schemas";
 import { sanitizeSlugForHref } from "@/lib/section-utils";
+import {
+  getAlternateLocalePath,
+  getAvailableLocalePaths,
+} from "@/lib/slug-aliases";
 
 interface ContentPageProps {
   readonly params: Promise<{ locale: string; slug: string }>;
@@ -35,11 +40,10 @@ interface ContentPageProps {
  * returns `[]` for one parent param combination -- it fails the whole build
  * with a misleading "missing generateStaticParams()" error even though the
  * function is present (see https://github.com/vercel/next.js/issues/71862).
- * This happens today for `locale: "es"` since `content/es/` doesn't exist
- * yet. Falling back to the default locale's slug list works around it: the
- * generated `/es/content/<fr-slug>/` pages simply render the default-locale
- * fallback content via `getMdxBySlug`'s own existing fallback -- the same
- * behavior already relied on for FR/EN content gaps, just extended to ES.
+ * If a locale has no root MDX files, falling back to the default locale's
+ * slug list works around it. The page checks the requested locale's files
+ * and renders a static 404 for each untranslated fallback slug; locales with
+ * a partial translation set only generate the slugs in their own directory.
  */
 export function generateStaticParams({
   params,
@@ -56,7 +60,15 @@ export function generateStaticParams({
  */
 export async function generateMetadata({ params }: ContentPageProps): Promise<Metadata> {
   const resolvedParams = await params;
+  if (!getAllMdxSlugs(resolvedParams.locale).includes(resolvedParams.slug)) {
+    return {};
+  }
   const { frontmatter } = getMdxBySlug(resolvedParams.slug, resolvedParams.locale);
+  const pathsByLocale = getAvailableLocalePaths(
+    `/content/${resolvedParams.slug}`,
+    resolvedParams.locale as Locale,
+    (targetLocale) => getAllMdxSlugs(targetLocale),
+  );
 
   // CTN-10 : vignette OG generee par article (1200x630), sinon fallback sur
   // l'image OG par defaut du site via createPageMetadata.
@@ -71,6 +83,8 @@ export async function generateMetadata({ params }: ContentPageProps): Promise<Me
     description: frontmatter.description,
     path: `/${resolvedParams.locale}/content/${resolvedParams.slug}`,
     locale: resolvedParams.locale,
+    availableLocales: Object.keys(pathsByLocale),
+    pathsByLocale,
     ...(ogImage ? { ogImage } : {}),
   });
 }
@@ -90,6 +104,9 @@ function getAdjacentArticles(currentSlug: string, locale: string) {
 
 export default async function ContentPage({ params }: ContentPageProps) {
   const resolvedParams = await params;
+  if (!getAllMdxSlugs(resolvedParams.locale).includes(resolvedParams.slug)) {
+    notFound();
+  }
   setRequestLocale(resolvedParams.locale);
   const { frontmatter, content } = getMdxBySlug(
     resolvedParams.slug,
@@ -101,7 +118,21 @@ export default async function ContentPage({ params }: ContentPageProps) {
   );
   const tCommon = await getTranslations("common");
   const tBreadcrumb = await getTranslations("breadcrumb");
-  const locale: "fr" | "en" = resolvedParams.locale === "en" ? "en" : "fr";
+  const locale = resolvedParams.locale as Locale;
+  const currentArticlePath = `/content/${resolvedParams.slug}/`;
+  const alternateLocaleLinks = locales.flatMap((targetLocale) => {
+    if (targetLocale === locale) return [];
+
+    const targetPath = getAlternateLocalePath(
+      currentArticlePath,
+      locale,
+      targetLocale,
+    );
+    const targetSlug = targetPath.split("/").filter(Boolean).at(-1);
+    return targetSlug && getAllMdxSlugs(targetLocale).includes(targetSlug)
+      ? [{ locale: targetLocale, href: targetPath }]
+      : [];
+  });
   const articleUrl = `${SITE_URL}/${resolvedParams.locale}/content/${resolvedParams.slug}/`;
 
   // SEO-4 — FAQPage JSON-LD si la page a des Q/R configurees.
@@ -155,7 +186,7 @@ export default async function ContentPage({ params }: ContentPageProps) {
 
       <ArticleSubNav
         currentLocale={locale}
-        otherLocaleHref={`/content/${resolvedParams.slug}/`}
+        alternateLocaleLinks={alternateLocaleLinks}
         ariaLabelBreadcrumb={tBreadcrumb("ariaLabel")}
         crumbs={[
           { label: tCommon("home"), href: "/" },
@@ -175,7 +206,7 @@ export default async function ContentPage({ params }: ContentPageProps) {
         dateModified={frontmatter.dateModified}
         publishedLabel={tCommon("published")}
         modifiedLabel={tCommon("updated")}
-        locale={locale === "en" ? "en-US" : "fr-FR"}
+        locale={locale === "en" ? "en-US" : locale === "es" ? "es-ES" : "fr-FR"}
         themeBadges={
           frontmatter.themes && frontmatter.themes.length > 0 ? (
             <ThemeBadges themes={frontmatter.themes} />

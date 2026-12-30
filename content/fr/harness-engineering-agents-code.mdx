@@ -1,0 +1,127 @@
+---
+title: "Harness engineering : concevoir l’environnement d’un agent de code"
+description: "Un guide concret pour rendre un agent de code fiable : contexte du dépôt, outils, environnement, permissions, vérification, état et reprise."
+datePublished: "2026-12-30"
+dateModified: "2026-12-30"
+order: 37
+themes: ["guide", "architecture"]
+---
+
+Un agent de code peut lire, modifier et tester un dépôt. Mais le modèle ne fait pas tout. Il travaille dans un environnement qui lui fournit du contexte, des outils, des règles d’accès et des moyens de vérifier son résultat. Cet environnement, avec la boucle qui relie ces pièces, forme le **harness**.
+
+Pensez à l’agent comme à un développeur qui arrive dans une équipe. Un bon message de consigne l’aide à comprendre sa tâche. Pour livrer correctement, il lui faut aussi un dépôt compréhensible, des commandes documentées, un bac à sable adapté et des critères de validation qu’il peut exécuter.
+
+Le *harness engineering* consiste à concevoir et améliorer ce système autour du modèle. OpenAI décrit notamment le travail sur la lisibilité du dépôt, l’accès aux outils, l’observabilité et les boucles de validation. Anthropic montre, dans un autre contexte, que les agents qui travaillent sur plusieurs sessions ont besoin d’un état explicite et d’étapes vérifiables. Ces exemples inspirent des principes, pas une recette universelle.
+
+{/* source: https://openai.com/index/harness-engineering/ et https://www.anthropic.com/research/effective-harnesses-for-long-running-agents, consultés 2026-12-30 */}
+
+## Le harness ne se réduit pas au prompt
+
+Le prompt décrit l’objectif et les contraintes de la tâche. Le harness détermine ce que l’agent peut observer et faire, comment il vérifie ses changements et comment le travail reprend après une interruption.
+
+| Couche | Question de conception | Exemple concret |
+|---|---|---|
+| Contexte | Où trouver la vérité du projet ? | Un `CLAUDE.md` court qui pointe vers l’architecture et les commandes utiles |
+| Contrat de tâche | Comment reconnaître un résultat terminé ? | Un ticket avec comportement attendu, limites et critères d’acceptation |
+| Outils | Quelles actions sont disponibles ? | Lecture, édition, shell, tests, navigateur ou outils métier ciblés |
+| Environnement | Où s’exécutent ces actions ? | Un worktree isolé avec dépendances et données de test |
+| Permissions | Quelles actions exigent une validation ? | Écriture dans le dépôt, réseau, accès aux secrets et déploiement séparés |
+| Feedback | Comment savoir si le changement marche ? | Tests, lint, type-check, tests navigateur et logs utiles |
+| État et reprise | Comment continuer après un arrêt ? | Un plan, un commit cohérent et une note de progression courte |
+
+Un système multi-agent n’est qu’une possibilité d’orchestration. Ajouter des agents sans améliorer le contexte, les outils ou la vérification peut multiplier le bruit et les conflits de fichiers.
+
+## Commencer par un dépôt lisible
+
+Donnez à l’agent une carte, pas une encyclopédie. Le fichier d’entrée du dépôt doit résumer les conventions stables et diriger vers les sources de vérité détaillées. Gardez les consignes temporaires dans le ticket ou le plan de travail.
+
+Une bonne carte indique au minimum :
+
+- les dossiers importants et leurs responsabilités ;
+- les commandes pour installer, lancer et vérifier le projet ;
+- les limites de sécurité et les fichiers à ne pas modifier ;
+- les documents à lire selon le type de tâche.
+
+Chaque règle écrite devrait avoir une raison ou un contrôle. Si une consigne peut être vérifiée par un script, une règle de lint ou la CI, automatisez-la. Les documents deviennent alors une carte du système, pas un substitut à ses garde-fous.
+
+{/* source: https://openai.com/index/harness-engineering/, sections “We made repository knowledge the system of record” et “Agent legibility is the goal”, consulté 2026-12-30 */}
+
+Pour Claude Code, un `CLAUDE.md` peut orienter l’agent vers les conventions du projet. Les paramètres de permissions et les hooks peuvent compléter ces consignes. Vérifiez la configuration exacte dans les références officielles, car elle évolue.
+
+{/* source: https://code.claude.com/docs/en/hooks et https://code.claude.com/docs/en/permissions, consultés 2026-12-30 */}
+
+## Construire un harness minimal
+
+Vous n’avez pas besoin d’une plateforme d’agents pour commencer. Pour une tâche répétitive, assemblez un environnement petit et contrôlable.
+
+### 1. Écrivez un contrat de tâche
+
+Décrivez le comportement attendu, les fichiers hors périmètre et les critères de fin. Préférez « le formulaire refuse une adresse invalide et affiche une erreur accessible » à « améliore le formulaire ».
+
+Le contrat doit séparer les contraintes strictes des préférences. Une contrainte stricte peut être « ne pas changer le schéma public de l’API ». Une préférence peut être « garder le composant près de ses tests ». L’agent peut alors arbitrer sans deviner ce qui est négociable.
+
+### 2. Donnez accès au bon contexte
+
+Fournissez les fichiers de démarrage, les conventions locales, les exemples proches et les commandes du projet. Évitez de copier une documentation entière dans chaque consigne. Ajoutez un lien vers la source pertinente et demandez à l’agent de l’ouvrir lorsqu’il en a besoin.
+
+### 3. Limitez les outils et le périmètre
+
+Choisissez le niveau d’accès d’après la tâche. Un agent qui analyse un bug n’a pas forcément besoin d’un accès réseau ou d’identifiants de déploiement. Un agent qui édite un composant n’a pas nécessairement besoin d’un shell général.
+
+Dans Claude Code, les règles de permissions peuvent préautoriser, refuser ou demander confirmation pour des actions ciblées. Les hooks peuvent réagir à certains moments du cycle d’une session. Gardez les contrôles critiques dans des mécanismes que le modèle ne peut pas simplement ignorer, comme les permissions de l’environnement, les tests obligatoires et les règles de protection de branche.
+
+{/* source: https://code.claude.com/docs/en/permissions et https://code.claude.com/docs/en/hooks, consultés 2026-12-30 */}
+
+### 4. Rendez la validation exécutable
+
+Donnez les commandes exactes et leur ordre. Une boucle typique peut être :
+
+```bash
+npm run lint
+npm run type-check
+npm run test
+```
+
+Ajoutez un test navigateur ou une vérification manuelle guidée si le comportement visible compte. Un code de sortie réussi ne prouve pas à lui seul que le parcours utilisateur est correct.
+
+### 5. Préparez une reprise propre
+
+Le travail doit être compréhensible après une interruption. Demandez à l’agent de laisser un état Git cohérent, d’indiquer les commandes exécutées et de noter ce qui reste à faire. Pour une tâche qui dure plusieurs sessions, gardez la progression dans un fichier versionné ou dans l’outil de suivi du projet.
+
+Anthropic décrit un pattern pour les agents longue durée : une phase d’initialisation qui prépare l’environnement, puis des sessions de travail qui avancent par petites unités et laissent des traces de reprise. Vous pouvez reprendre cette idée sans adopter leur implémentation exacte.
+
+{/* source: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents, sections “Environment management” et “Getting up to speed”, consulté 2026-12-30 */}
+
+## Une progression en quatre étapes
+
+1. **Choisissez un seul flux de travail.** Prenez une tâche fréquente dont le résultat peut être vérifié, par exemple corriger une régression avec un test ciblé.
+2. **Établissez une référence.** Notez le temps de revue, les reprises humaines et les défauts qui passent aujourd’hui. Sans point de comparaison, il est difficile de savoir si le harness améliore le travail.
+3. **Corrigez la friction observée.** Si l’agent ne trouve pas la bonne commande, documentez-la. S’il modifie trop de fichiers, réduisez le périmètre. S’il annonce un succès sans vérifier, rendez la vérification explicite et exécutable.
+4. **Élargissez après plusieurs réussites.** Ajoutez un autre type de tâche ou une étape d’automatisation seulement quand le premier flux est stable.
+
+Mesurez le résultat livré, les régressions, la durée de reprise et l’effort de revue. Le nombre de lignes produites ou d’appels d’outils ne suffit pas à mesurer la valeur.
+
+## Pannes fréquentes et réponse du harness
+
+| Symptôme | Cause probable | Changement à essayer |
+|---|---|---|
+| L’agent répète des commandes ou explore tout le dépôt | Point d’entrée absent ou commandes opaques | Ajouter une carte du dépôt et un script de démarrage |
+| Il modifie des zones sans rapport | Contrat de tâche trop large | Définir les fichiers concernés et une condition d’arrêt |
+| Il dit « terminé » avec une fonctionnalité cassée | Validation trop faible | Ajouter un test qui exerce le comportement réel |
+| Une session suivante recommence le travail | État non persistant | Laisser un plan court, un commit et une note de reprise |
+| Un outil fait une action trop large | Permission trop permissive | Réduire son périmètre et isoler les effets externes |
+| Les journaux exposent des données sensibles | Télémétrie sans politique de collecte | Masquer les secrets et limiter la conservation |
+
+## Sécurité : placer les limites hors du texte
+
+Un agent peut rencontrer des instructions hostiles dans un ticket, un README, une page web ou une sortie d’outil. Traitez ces contenus comme des données non fiables. Ne donnez pas au processus plus de secrets, de réseau ou de droits d’écriture que nécessaire.
+
+Séparez les environnements de travail, protégez les branches, retirez les secrets des logs et gardez une validation humaine pour les effets irréversibles, comme publier, supprimer des données ou modifier une infrastructure. Un prompt peut demander de respecter ces règles ; il ne remplace pas leur application par l’environnement.
+
+Pour approfondir les consignes du dépôt et les permissions, voyez le [guide `CLAUDE.md`](/prompting/claude-md), le [guide des hooks](/advanced/hooks) et le [guide permissions et sandbox](/advanced/permissions-sandbox).
+
+Pour mettre ces principes en pratique, continuez avec le [tutoriel d’évaluation d’un agent de code](/content/evaluer-agent-code) ou le guide sur les [agents longue durée et leurs passations](/content/agents-longue-duree-handoffs).
+
+## À retenir
+
+Un harness utile rend la bonne action facile à trouver, difficile à mal exécuter et simple à vérifier. Commencez par un dépôt lisible, un périmètre étroit, des permissions mesurées et une validation qui observe le résultat réel. Ajoutez ensuite de l’automatisation ou des agents spécialisés là où les échecs montrent un besoin.

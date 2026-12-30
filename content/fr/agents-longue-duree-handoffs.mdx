@@ -1,0 +1,173 @@
+---
+title: "Agents longue durée : garder le fil entre deux sessions"
+description: "Un tutoriel pour faire avancer un agent de code sur plusieurs sessions : tâches vérifiables, journal de reprise, checkpoints Git, reprise propre et revue humaine."
+datePublished: "2026-12-30"
+dateModified: "2026-12-30"
+order: 39
+themes: ["tutorial", "architecture", "productivity"]
+---
+
+Une tâche d’agent qui dure plusieurs heures finit souvent par traverser plusieurs sessions. Une fenêtre de contexte se ferme, la machine redémarre, ou vous reprenez le travail le lendemain. À ce moment-là, l’agent ne doit pas avoir à deviner ce qui a été fait.
+
+La solution n’est pas de recopier toute la conversation dans un prompt géant. Il faut laisser un état de travail assez clair pour qu’une nouvelle session puisse reprendre, vérifier, puis avancer sans refaire les mêmes hypothèses.
+
+Anthropic décrit un montage utile pour les tâches longues : une première session prépare le terrain, puis les sessions suivantes progressent par petits incréments et laissent des artefacts de reprise. C’est une approche de recherche, pas une recette universelle. Les principes ci-dessous s’appliquent aussi à d’autres agents de code.
+
+{/* source: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents, consulté 2026-12-30 */}
+
+## Ce qu’il faut préserver
+
+À chaque passage de relais, la session suivante a besoin de quatre choses :
+
+1. **Le résultat attendu** : une liste courte de comportements observables.
+2. **L’état du dépôt** : branche, fichiers modifiés, commits et vérifications déjà lancées.
+3. **La prochaine étape** : une action précise et assez petite pour tenir dans une session.
+4. **Les limites** : zones interdites, décisions à faire valider, commandes à ne pas relancer.
+
+Le journal aide à retrouver le contexte. Le dépôt, les tests et les critères d’acceptation restent la référence pour savoir si le travail est réellement terminé.
+
+## Tutoriel : préparer le relais
+
+### Étape 1 : isoler le travail et noter le point de départ
+
+Commencez par regarder l’état du dépôt. Si d’autres travaux sont en cours, créez une branche ou un worktree dédié avant de modifier des fichiers. Un worktree donne à chaque branche son propre répertoire de travail; il évite qu’une tâche longue écrase les changements d’une autre.
+
+```bash
+git status --short --branch
+git worktree add ../mon-projet-agent -b feat/agent-longue-duree
+cd ../mon-projet-agent
+```
+
+N’utilisez pas aveuglément ces commandes si le dépôt contient déjà des changements non committés. Identifiez-les et demandez où le nouveau travail doit vivre.
+
+Avec Claude Code, une conversation est attachée à un répertoire. Les sessions peuvent être reprises et les worktrees isolent les fichiers d’une branche. La reprise de conversation facilite le retour au fil, mais elle ne remplace pas un état de travail écrit dans le dépôt.
+
+{/* source: https://code.claude.com/docs/en/how-claude-code-works, consulté 2026-12-30 */}
+{/* source: https://code.claude.com/docs/en/common-workflows, consulté 2026-12-30 */}
+
+### Étape 2 : transformer la demande en petits résultats vérifiables
+
+Décomposez le travail par comportement visible, pas par couches vagues comme « faire le backend » ou « nettoyer le front ». Une tâche doit pouvoir être vérifiée sans interpréter l’intention de l’agent.
+
+Pour une fonction d’import de fichiers, la liste pourrait ressembler à ceci :
+
+```markdown
+- [ ] Refuser un fichier sans extension prise en charge.
+- [ ] Importer un fichier valide et afficher son nom.
+- [ ] Montrer une erreur lisible quand le fichier est illisible.
+- [ ] Ajouter des tests pour les trois cas.
+```
+
+Ajoutez un critère d’acceptation et une vérification par tâche. Gardez les tâches assez petites pour qu’une session puisse en terminer une et laisser le dépôt dans un état compréhensible.
+
+### Étape 3 : créer un journal de reprise
+
+Ajoutez un fichier simple, par exemple `WORKLOG.md`. Il n’a pas besoin de raconter toute la conversation. Il doit répondre à « où en est-on ? » et « que faire ensuite ? ».
+
+```markdown
+# État du travail
+
+Objectif : importer un fichier valide et signaler les erreurs de lecture.
+
+## État vérifié
+- Branche : feat/agent-longue-duree
+- Fait : validation d’extension, tests unitaires associés
+- Vérification : `npm run test -- import-file.test.ts` (réussi)
+- Non vérifié : parcours complet dans le navigateur
+
+## Prochaine action
+- Ajouter l’état d’erreur dans le formulaire d’import.
+- Vérifier le message avec un fichier illisible.
+
+## Décisions et limites
+- Ne pas modifier le format de stockage.
+- Ne pas ajouter de dépendance sans validation.
+```
+
+Notez des faits que la session suivante peut confirmer. Écrivez « non vérifié » plutôt que de transformer une supposition en état acquis. Si le plan change, mettez à jour les critères et expliquez brièvement pourquoi.
+
+### Étape 4 : avancer par tranche verticale
+
+À chaque session, demandez à l’agent de :
+
+1. lire les critères, le journal et l’état Git;
+2. choisir la prochaine tâche incomplète;
+3. inspecter le code concerné avant de le modifier;
+4. faire le changement et lancer la vérification prévue;
+5. noter le résultat exact et la prochaine action.
+
+Une vérification n’est pas « les tests ont l’air bons ». Notez la commande exécutée, son résultat et ce qu’elle ne couvre pas. Une suite unitaire verte ne prouve pas qu’un parcours complet fonctionne dans le navigateur.
+
+```text
+Travaille sur une seule tâche incomplète de WORKLOG.md.
+Avant de modifier le code, vérifie la branche, le diff et les fichiers concernés.
+Ne change pas les critères pour faire passer la tâche.
+Lance la vérification prévue et rapporte son résultat exact.
+Mets à jour WORKLOG.md avec les faits confirmés et la prochaine action.
+Ne pousse rien et ne supprime pas de données.
+```
+
+Si le dépôt a une convention de commits, crée un checkpoint seulement quand le changement est cohérent et vérifié. Un commit donne un point de retour; il ne remplace ni la revue ni la preuve que le comportement est correct.
+
+Anthropic souligne deux pièges des tâches multi-sessions : tenter de tout construire d’un coup, puis déclarer le travail fini simplement parce que le dépôt contient déjà beaucoup de code. Une liste d’acceptation et un progrès incrémental réduisent ces risques.
+
+{/* source: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents, consulté 2026-12-30 */}
+
+## Reprendre après une interruption
+
+La prochaine session commence par une lecture, pas par une écriture. Elle doit comparer le journal au dépôt réel :
+
+```bash
+git status --short --branch
+git log -5 --oneline
+git diff --stat
+```
+
+Puis elle relit les critères et vérifie que les commandes notées dans `WORKLOG.md` correspondent bien à ce dépôt. Si un test échoue maintenant, ne marquez pas la tâche terminée parce qu’il avait réussi la veille.
+
+Dans Claude Code, `claude --continue` reprend la conversation la plus récente dans le répertoire courant; `claude --resume` permet de choisir une session. Si vous repartez dans une session neuve, fournissez le chemin du worktree, le journal et la tâche à reprendre. Une reprise de session garde le fil conversationnel, mais la branche et les fichiers restent la source de vérité pour le code.
+
+{/* source: https://code.claude.com/docs/en/cli-reference, consulté 2026-12-30 */}
+
+### Format de passation compact
+
+Quand l’agent termine une session, demandez-lui une note de ce format :
+
+```text
+Objectif : …
+Terminé : … (preuve : commande, test ou fichier observé)
+En cours : …
+Bloqué par : …
+État Git : branche …, fichiers modifiés …, commits …
+À reprendre : … (une prochaine action concrète)
+À faire valider : …
+```
+
+Une bonne passation rend l’incertitude visible. « Le formulaire est probablement terminé » est moins utile que « le formulaire affiche l’erreur, mais le test navigateur n’a pas été lancé ».
+
+## Reprise sûre : erreurs à éviter
+
+- **Donner une mission énorme** : l’agent mélange les décisions et laisse un changement à moitié fini. Découpez le travail en tranches testables.
+- **Écrire un journal trop narratif** : les détails de conversation vieillissent vite. Gardez les critères, preuves, décisions et prochaine étape.
+- **Marquer une tâche terminée sans preuve** : conservez le résultat exact de la vérification et ses limites.
+- **Laisser plusieurs agents modifier le même worktree** : isolez leurs branches ou attribuez-leur des fichiers distincts.
+- **Relancer une commande destructive pour « remettre propre »** : ne lancez pas `git reset --hard`, `git clean` ou une migration destructive sans comprendre les changements et obtenir l’autorisation requise.
+- **Mettre des secrets dans le journal** : écrivez les noms de variables ou l’endroit où l’accès est configuré, jamais leurs valeurs.
+
+Le worktree sépare les fichiers; il ne rend pas les commandes sûres par magie. Gardez les permissions au minimum utile et activez une sandbox quand elle convient à l’environnement. Dans Claude Code, les permissions déterminent si une commande peut démarrer; le sandboxing peut ensuite limiter les écritures et les connexions réseau. Vérifiez la configuration réellement appliquée avant de confier une tâche autonome.
+
+{/* source: https://code.claude.com/docs/en/sandboxing, consulté 2026-12-30 */}
+
+## Quand arrêter l’agent
+
+Arrêtez la session quand la prochaine tâche est trop grande, quand une décision produit ou de sécurité manque, quand un test révèle un problème hors périmètre, ou quand l’agent ne peut pas produire une vérification fiable. Demandez une passation et reprenez après avoir clarifié le blocage.
+
+Avant de fusionner le travail, une personne relit le diff, les tests, les changements de permissions et les effets externes possibles. Vérifiez aussi que le journal ne prétend pas que des tâches sont faites sans preuve. La bonne fin d’une longue tâche, c’est un résultat inspectable et un état propre, pas une conversation qui s’est arrêtée.
+
+## Pour aller plus loin
+
+- [Orchestration multi-agents](/agents/orchestration/) pour choisir un découpage et coordonner les contributions.
+- [Harness engineering pour les agents de code](/content/harness-engineering-agents-code) pour concevoir leur environnement et leurs garde-fous.
+- [Évaluer un agent de code](/content/evaluer-agent-code) pour transformer les échecs en tests reproductibles.
+- [Mode headless et CI/CD](/advanced/headless-ci/) pour intégrer des tâches d’agent dans un pipeline avec des contrôles explicites.
+- [Permissions et sandbox](/advanced/permissions-sandbox/) pour définir les limites d’exécution.

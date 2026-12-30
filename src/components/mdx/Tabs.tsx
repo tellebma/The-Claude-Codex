@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useId, useRef } from "react";
 import clsx from "clsx";
 
 interface TabItem {
@@ -19,6 +19,7 @@ interface TabsProps {
  */
 export function Tabs({ items }: TabsProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const instanceId = useId();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const focusTab = useCallback((index: number) => {
@@ -73,8 +74,8 @@ export function Tabs({ items }: TabsProps) {
             type="button"
             role="tab"
             aria-selected={activeIndex === index}
-            aria-controls={`tabpanel-${index}`}
-            id={`tab-${index}`}
+            aria-controls={`tabpanel-${instanceId}-${index}`}
+            id={`tab-${instanceId}-${index}`}
             tabIndex={activeIndex === index ? 0 : -1}
             onClick={() => setActiveIndex(index)}
             onKeyDown={(e) => handleKeyDown(e, index)}
@@ -96,9 +97,9 @@ export function Tabs({ items }: TabsProps) {
         return (
           <div
             key={item.label}
-            id={`tabpanel-${index}`}
+            id={`tabpanel-${instanceId}-${index}`}
             role="tabpanel"
-            aria-labelledby={`tab-${index}`}
+            aria-labelledby={`tab-${instanceId}-${index}`}
             hidden={!isActive}
             className="p-4 sm:p-6"
             style={{

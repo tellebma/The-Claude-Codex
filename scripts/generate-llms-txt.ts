@@ -80,9 +80,13 @@ function cleanMdxBody(raw: string): string {
   // Remove leading import/export statements
   out = out.replace(/^\s*(import|export)[^\n]*\n/gm, "");
 
-  // Drop multi-line self-closing JSX components (e.g. <TerminalScreenshot ... />)
-  // Matches a capitalised component name, any attributes across newlines, then />
-  out = out.replace(/<([A-Z][A-Za-z0-9]*)\b[\s\S]*?\/>/g, "");
+  // Drop self-closing JSX components without crossing into a later component.
+  // The negative lookahead matters: a broad [\s\S]*? can start at <Callout>
+  // and consume its prose when a later <CodeBlock ... /> is encountered.
+  out = out.replace(
+    /<([A-Z][A-Za-z0-9]*)\b(?:(?!<[A-Z][A-Za-z0-9]*\b)[\s\S])*?\/>/g,
+    "",
+  );
 
   // For block components that span multiple lines like
   //   <CodeBlock\n  code={`...`}\n  language="ts"\n/>
@@ -308,6 +312,9 @@ const POPULAR_SLUGS_FR = [
   "couts-reels-claude-code",
   "stack-design-claude-code",
   "agent-team-orchestration",
+  "harness-engineering-agents-code",
+  "evaluer-agent-code",
+  "agents-longue-duree-handoffs",
 ];
 
 const POPULAR_SLUGS_EN = [
@@ -326,6 +333,9 @@ const POPULAR_SLUGS_EN = [
   "real-costs-claude-code",
   "stack-design-claude-code",
   "agent-team-orchestration",
+  "harness-engineering-for-coding-agents",
+  "evaluating-coding-agents",
+  "long-running-agents-and-handoffs",
 ];
 
 function buildLlmsTxt(pagesByLocale: Map<string, MdxPage[]>): string {

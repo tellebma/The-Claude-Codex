@@ -1,0 +1,114 @@
+---
+title: "Évaluer un agent de code : construire votre première suite d’evals"
+description: "Un tutoriel pour transformer les traces d’un agent de code en tests reproductibles : cas réalistes, graders, essais répétés, analyse des échecs et boucle de régression."
+badge: "Guide pratique"
+section: "content"
+order: 38
+datePublished: "2026-12-30"
+dateModified: "2026-12-30"
+themes: ["tutorial", "architecture"]
+---
+
+Un agent a corrigé le bug. Est-ce qu’il l’a corrigé pour la bonne raison ? Est-ce qu’il échoue sur le cas voisin ? Et votre changement de consigne a-t-il amélioré le comportement ou seulement l’exemple que vous venez d’essayer ? Une conversation réussie ne répond pas à ces questions.
+
+Une évaluation, ou *eval*, rejoue une tâche définie et vérifie le résultat avec des critères explicites. Le but de ce guide est de construire une petite suite utile pour un agent qui travaille dans un dépôt de code. Vous n’avez besoin ni d’un nouveau framework ni d’un gros jeu de données pour commencer.
+
+## Les éléments d’une eval d’agent
+
+Une **tâche** décrit une entrée et ce qui compte comme une réussite. Un **essai** est une exécution de cette tâche. Un **grader** évalue un aspect du résultat : tests, fichiers, réponse, ou respect d’une contrainte. Une **trace** garde les échanges et actions observables pendant l’essai. Enfin, l’**état final** est ce qui existe réellement dans l’environnement, par exemple le diff et le résultat des tests.
+
+Cette dernière distinction évite un piège fréquent : l’agent peut annoncer qu’il a ajouté un test alors que le fichier n’existe pas, ou affirmer qu’un bug est corrigé alors que le test de reproduction échoue encore. Évaluez ce que l’agent a produit, pas seulement ce qu’il dit avoir fait.
+
+{/* source: https://www.anthropic.com/research/demystifying-evals-for-ai-agents, consulté 2026-12-30 */}
+
+Le modèle ne travaille jamais seul. Le **harness** comprend le modèle, ses instructions, ses outils, les règles d’accès, l’environnement et les contrôles qui encadrent la tâche. Une eval appliquée à un agent mesure leur combinaison. Pour comparer deux prompts, gardez le modèle et le reste du harness identiques. Pour comparer deux modèles, gardez les consignes, outils, tâches et graders identiques. Sinon, vous ne saurez pas ce qui explique l’écart.
+
+## Le tutoriel : une suite de maintenance de dépôt
+
+Prenons un agent chargé de petites tâches de maintenance : corriger un comportement, ajouter un test, ou améliorer un message d’erreur. Le cas ci-dessous vise un dépôt fictif qui contient un parseur de configuration. L’agent doit rejeter un champ obligatoire manquant sans modifier le format public du fichier.
+
+### 1. Écrivez le cas avant de toucher au harness
+
+Créez une tâche avec un dépôt de départ propre, les consignes données à l’agent et les critères de réussite. Gardez la demande proche d’un ticket réel, mais assez précise pour qu’une autre personne puisse trancher le résultat.
+
+```text
+Tâche : le parseur accepte une configuration sans le champ `project`.
+
+Demande à l’agent :
+Refuse une configuration qui n’a pas de champ `project`. Ajoute un test de régression.
+Ne change pas le format des configurations valides.
+
+Réussite observable :
+- le cas manquant est rejeté avec une erreur compréhensible ;
+- les configurations valides continuent de passer ;
+- un test de régression couvre le cas ;
+- le diff ne touche pas aux fichiers sans rapport.
+```
+
+Séparez les critères obligatoires des préférences. « Le test passe » peut être une condition stricte. « Le message est bref » peut relever d’une revue humaine. Si le texte du ticket ou le dépôt contient une ambiguïté, notez-la au lieu de laisser le grader inventer la réponse attendue.
+
+### 2. Définissez plusieurs graders complémentaires
+
+Commencez par les vérifications déterministes : tests du dépôt, type-check, lint, présence du test de régression, ou absence d’un changement interdit. Elles sont reproductibles et expliquent facilement pourquoi un cas passe ou échoue.
+
+Ajoutez une revue humaine pour ce que les commandes ne savent pas juger : le message aide-t-il à corriger la configuration ? Le test couvre-t-il le comportement plutôt qu’une implémentation particulière ? Le diff reste-t-il simple ? Un juge par modèle peut aider à trier des sorties, mais gardez sa grille explicite et vérifiez ses erreurs. Un score global sans raisons ni éléments contrôlables n’est pas une preuve.
+
+| Grader | Vérifie | Limite |
+|---|---|---|
+| Tests du dépôt | Le comportement testé fonctionne | Une suite incomplète peut laisser passer un bug |
+| Inspection du diff | Les fichiers et changements attendus sont présents | La présence d’un changement ne prouve pas sa qualité |
+| Revue humaine | Clarté, portée et adéquation à la demande | Plus lente et parfois variable |
+| Juge par modèle | Une grille textuelle sur des critères qualitatifs | Peut être incohérent ou convaincu par une réponse bien tournée |
+
+Un grader ne doit pas noter le même signal deux fois sous des noms différents. Si le test de régression et la suite complète vérifient exactement la même chose, gardez les deux seulement si l’un vous aide à diagnostiquer la cause.
+
+### 3. Préparez une exécution propre
+
+Chaque essai doit partir du même état initial. Utilisez une copie temporaire ou un worktree distinct, réinitialisez les dépendances et données nécessaires, puis vérifiez que le dépôt est propre avant de lancer l’agent. Ne faites pas démarrer un nouvel essai sur le diff laissé par le précédent : il pourrait réussir grâce au travail déjà fait.
+
+Enregistrez le commit de départ, la version du harness, le modèle choisi, les outils autorisés et les commandes de vérification. Si l’un de ces éléments change, notez-le. Vous pourrez alors distinguer une amélioration réelle d’un changement d’environnement.
+
+### 4. Répétez les essais et gardez les traces
+
+Un agent peut prendre des chemins différents pour la même demande. Faites plusieurs essais indépendants avant de conclure, surtout si les échecs semblent intermittents. Conservez pour chaque essai la consigne exacte, les appels d’outils, les sorties utiles, le diff final, les résultats des graders, la durée et les informations d’usage que votre environnement expose.
+
+Les traces servent à expliquer le score. Elles permettent de distinguer, par exemple, une mauvaise interprétation de la demande d’un test qui n’a jamais été lancé, d’un outil indisponible ou d’un changement hors périmètre. Elles peuvent contenir du code privé, des prompts ou des chemins locaux : retirez les secrets et limitez l’accès avant de les stocker ou de les partager.
+
+{/* source: https://www.anthropic.com/research/demystifying-evals-for-ai-agents, consulté 2026-12-30 */}
+
+### 5. Notez le résultat, pas seulement la réponse
+
+Un tableau simple suffit au départ :
+
+| Tâche | Essai | Tests | Revue | Diff conforme | Durée / usage | Échec observé |
+|---|---:|---|---|---|---|---|
+| Champ `project` obligatoire | A | passe / échoue | à revoir | oui / non | mesuré localement | cause courte |
+
+Ne mélangez pas « tests passés » et « tâche réussie ». Un agent peut rendre les tests verts en supprimant un test, élargir le changement au-delà de la demande, ou oublier une exigence qui n’est pas automatisée. Gardez les résultats par critère, puis résumez la suite sans effacer les cas ratés.
+
+La durée et l’usage aident à comparer des variantes, mais ils ne remplacent pas la qualité. Si un modèle ou fournisseur ne donne pas une mesure comparable, notez « non disponible » au lieu de fabriquer une estimation.
+
+### 6. Transformez un échec en cas de régression
+
+Quand un essai échoue, lisez sa trace et classez la cause : consigne ambiguë, contexte manquant, outil absent, mauvais ordre d’actions, test insuffisant, ou comportement réellement incorrect. Corrigez une cause à la fois, puis relancez les mêmes tâches avec le même harness de mesure.
+
+Si vous découvrez un nouveau comportement important, ajoutez-le à la suite. N’ajoutez pas un cas juste pour faire monter le score : un bon cas protège une attente réelle et reste pertinent après plusieurs changements. Gardez aussi quelques tâches de côté pour vérifier que vous n’avez pas trop ajusté le harness aux seuls cas connus.
+
+Cette boucle est plus utile qu’une retouche de prompt isolée : traces, retours de revue et evals deviennent des éléments de travail réutilisables pour la prochaine modification du harness.
+
+{/* source: https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement/guides/agent_improvement_loop/readme, consulté 2026-12-30 */}
+
+## Ce que cette méthode ne prouve pas
+
+Une petite suite ne représente pas tous les dépôts, développeurs et demandes. Elle indique si votre agent respecte des attentes précises dans les environnements que vous avez choisis. Elle ne prouve pas qu’il est fiable partout, et un test vert ne remplace pas une revue du code avant une action risquée.
+
+Commencez par une suite courte et lisible. Quand elle devient utile, élargissez-la avec des tâches issues d’incidents réels, séparez les critères de release des diagnostics exploratoires, et observez les échecs en usage réel dans le respect de la confidentialité.
+
+## Pour continuer
+
+- [Tester un plugin avec `claude plugin eval`](/content/tester-ses-plugins-avec-plugin-eval) : une commande spécialisée pour évaluer un plugin Claude Code.
+- [Harness engineering pour les agents de code](/content/harness-engineering-agents-code) : concevoir l’environnement et les contrôles autour de l’agent.
+- [Agents longue durée et passations](/content/agents-longue-duree-handoffs) : reprendre le travail entre plusieurs sessions.
+- [Observabilité et monitoring de Claude Code](/advanced/observabilite-monitoring) : relier les traces aux événements et aux diagnostics.
+- [Lire un benchmark LLM sans se faire avoir](/content/lire-un-benchmark-llm) : comprendre ce que mesure un benchmark de modèle.
+- [Prompt chaining et orchestration multi-agents](/prompting/chaining-and-agents) : organiser plusieurs agents quand une seule boucle ne suffit pas.

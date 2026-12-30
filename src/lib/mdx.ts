@@ -245,6 +245,9 @@ const SECTIONS_FOR_COUNT: ReadonlyArray<string> = [
   "advanced",
   "limits",
   "reference",
+  "plugins",
+  "enterprise",
+  "future",
 ];
 
 /**

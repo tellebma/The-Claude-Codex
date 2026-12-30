@@ -1,6 +1,6 @@
 # The Claude Codex — Site web de référence
 
-Site de documentation et guides pour démocratiser l'utilisation de Claude Code. Stack : Next.js 14 (App Router), TypeScript strict, Tailwind CSS, MDX pour le contenu. Déployé via Docker (Nginx Alpine).
+Site de documentation et guides pour démocratiser l'utilisation de Claude Code. Stack : Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS 4, MDX 3 et next-intl 4. Le build produit un export statique déployé sur Firebase Hosting et servi par l’image Docker avec `http-server`.
 
 - **URL** : https://claude-codex.fr
 - **Repo** : https://github.com/tellebma/The-Claude-Codex (privé)
@@ -20,22 +20,16 @@ Site de documentation et guides pour démocratiser l'utilisation de Claude Code.
 Tous les chemins sont relatifs à `src/`.
 
 ```
-app/                      → Pages et layouts (App Router)
-app/(landing)             → Landing page (page d'accueil)
-app/getting-started       → Guide d'installation (4 sous-pages)
-app/mcp                   → Pages MCP (6 sous-pages)
-app/plugins               → Pages Plugins (5 sous-pages)
-app/skills                → Pages Skills (4 sous-pages)
-app/agents                → Pages Agents (5 sous-pages)
-app/prompting             → Guide de prompting (6 sous-pages)
-app/content               → Articles éditoriaux (5 articles racine)
-app/configurator          → Configurateur interactif
-app/future                → Vision et tendances IA
+app/[locale]/              → Pages et layouts App Router localisés (fr, en, es)
+app/[locale]/{section}     → Pages de documentation, index et routes [slug]
+app/[locale]/content       → Index et articles éditoriaux dynamiques
+app/[locale]/configurator  → Configurateur interactif
 components/ui             → Composants réutilisables (Callout, CodeBlock, Breadcrumb, SearchDialog, TableOfContents, ScrollToTop, SectionHeading)
 components/layout         → Header, Footer, Logo, SectionLayout, SectionSidebar, ThemeToggle, ThemeProvider
 components/mdx            → Composants MDX (MdxRenderer, MdxComponents, Card, Steps, Tabs)
 lib/                      → Utilitaires (mdx.ts, metadata.ts, structured-data.ts, section-navigation.ts, search-index.ts)
-content/                  → Fichiers MDX du contenu éditorial
+content/{fr,en,es}/        → Fichiers MDX de documentation et articles par langue
+messages/                 → Traductions UI next-intl (fr, en, es)
 public/                   → Assets statiques (images, icons, fonts)
 ```
 
@@ -222,11 +216,12 @@ experimental.optimizePackageImports: ['lucide-react', 'framer-motion']
 
 | Package | Rôle |
 |---------|------|
-| next@14 | Framework React (App Router) |
-| next-mdx-remote | Rendu MDX côté serveur |
+| next@16 / react@19 | Framework App Router et runtime React |
+| @mdx-js/mdx | Compilation et rendu MDX côté serveur (`evaluate`) |
 | gray-matter | Parsing du frontmatter YAML |
 | remark-gfm | GitHub-flavored Markdown (tables, strikethrough) |
-| tailwindcss@3 | Styles utilitaires |
+| tailwindcss@4 | Styles utilitaires |
+| next-intl@4 | Routage localisé et traductions UI |
 | next-themes | Dark/light mode |
 | lucide-react | Icônes SVG |
 | framer-motion | Animations scroll |
@@ -255,9 +250,9 @@ Ces hooks sont montés via `<AnalyticsTracker />` (composant `"use client"` invi
 
 ## Docker & déploiement
 
-- Dockerfile multi-stage : étape build (node:20-alpine) → étape serve (nginx:alpine)
-- Nginx configuré avec headers de sécurité (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy)
-- Le `docker-compose.yml` expose le port 8080 par défaut
+- Dockerfile multi-stage : dépendances et build sur `node:24-alpine`, puis export statique servi par `http-server@14`
+- Firebase Hosting sert la version de production ; ses headers CSP, HSTS et autres sont définis dans `firebase.json`
+- Le `docker-compose.yml` expose le port 8080 par défaut pour l’image Docker
 - L'image finale doit être < 50 MB
 - Ne JAMAIS inclure `node_modules` ou `.next/cache` dans l'image finale
 
@@ -277,7 +272,7 @@ Ces hooks sont montés via `<AnalyticsTracker />` (composant `"use client"` invi
 3. Pour un changement qui touche la logique métier : `npm run test:coverage` et vérifier que la couverture ne chute pas en dessous de 80 %
 4. Tester le build Docker localement avant de considérer une feature comme terminée
 5. Committer souvent avec des messages conventionnels (feat:, fix:, docs:, chore:)
-6. **Vérifier les deux versions FR et EN** après chaque feature : naviguer sur `/fr/` et `/en/`, vérifier que le contenu est dans la bonne langue, que le LanguageSwitcher fonctionne, et que les liens internes sont préfixés par la locale
+6. **Vérifier les locales concernées** après chaque feature : naviguer sur `/fr/`, `/en/` et `/es/` si la page y est disponible, vérifier la langue du contenu, le LanguageSwitcher et les préfixes des liens internes
 
 ## Standards qualité (zéro-tolérance)
 
@@ -314,14 +309,14 @@ Le fichier `sonar-project.properties` exclut légitimement `content/fr/**`, `con
 ## i18n (internationalisation)
 
 - **Framework** : next-intl v4 avec `output: 'export'` (SSG)
-- **Locales** : `fr` (défaut) et `en`
-- **Structure** : `src/app/[locale]/` pour les pages, `content/fr/` et `content/en/` pour le MDX
+- **Locales** : `fr` (défaut), `en` et `es`
+- **Structure** : `src/app/[locale]/` pour les pages, `content/{fr,en,es}/` pour le MDX
 - **Routing** : `defineRouting()` dans `src/i18n/routing.ts`, `createNavigation()` dans `src/i18n/navigation.ts`
 - **Navigation** : utiliser `Link`, `usePathname`, `useRouter` de `@/i18n/navigation` (PAS de `next/link` ni `next/navigation` dans les composants clients)
-- **Traductions UI** : `messages/fr.json` et `messages/en.json` avec `useTranslations()` côté client, `getTranslations()` côté serveur
+- **Traductions UI** : `messages/{fr,en,es}.json` avec `useTranslations()` côté client, `getTranslations()` côté serveur
 - **Config Next.js** : `trailingSlash: true` obligatoire pour que l'hydration i18n fonctionne
 - **Docker** : utilise `http-server` (pas Nginx) pour servir correctement les RSC payloads `.txt`
-- **Après chaque modification** : vérifier que `/fr/` ET `/en/` affichent le bon contenu
+- **Après chaque modification** : vérifier les locales concernées (`/fr/`, `/en/`, `/es/`) affichent le bon contenu
 
 ## Mise a jour des dates sitemap
 
@@ -336,12 +331,12 @@ Les deux doivent etre a la date du jour (format `YYYY-MM-DD`). Cela garantit que
 
 ## Checklist pour ajouter une nouvelle section
 
-1. Créer les dossiers `content/fr/{section}/` et `content/en/{section}/` avec les fichiers MDX (frontmatter obligatoire)
+1. Créer les dossiers de contenu localisés nécessaires sous `content/{fr,en,es}/{section}/` avec les fichiers MDX (frontmatter obligatoire)
 2. Créer `app/[locale]/{section}/layout.tsx` qui wrap avec `<SectionLayout>`
-3. Créer `app/[locale]/{section}/page.tsx` (overview avec translations inline FR/EN) et `app/[locale]/{section}/[slug]/page.tsx` (sous-pages avec `generateStaticParams`)
+3. Créer `app/[locale]/{section}/page.tsx` (overview avec traductions adaptées aux locales prises en charge) et `app/[locale]/{section}/[slug]/page.tsx` (sous-pages avec `generateStaticParams`)
 4. Ajouter la section dans `lib/section-navigation.ts` (avec `labelKey` et `titleKey`)
-5. Ajouter les traductions dans `messages/fr.json` et `messages/en.json` (namespace `sectionNav`)
+5. Ajouter les traductions dans `messages/{fr,en,es}.json` (namespace `sectionNav`)
 6. Ajouter les pages dans `SITE_PAGES` de `lib/metadata.ts`
-7. Mettre à jour `lib/search-index.ts` avec les entrées FR (`searchIndexFr`) et EN (`searchIndexEn`)
+7. Mettre à jour les index de recherche dans `src/data/search-index-{fr,en,es}.ts` (`searchIndexFr`, `searchIndexEn`, `searchIndexEs`)
 8. Ajouter le lien dans le `navigation` array du `Header.tsx` si pertinent (utiliser la clé de traduction)
-9. **Vérifier sur `/fr/{section}/` et `/en/{section}/`** que tout s'affiche correctement
+9. **Vérifier sur les routes localisées disponibles** (`/{locale}/{section}/`) que tout s'affiche correctement

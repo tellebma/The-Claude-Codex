@@ -1,0 +1,114 @@
+---
+title: "Evaluate a coding agent: build your first eval suite"
+description: "A practical tutorial for turning coding-agent traces into repeatable tests: realistic tasks, graders, repeated trials, failure analysis, and regression loops."
+badge: "Practical guide"
+section: "content"
+order: 38
+datePublished: "2026-12-30"
+dateModified: "2026-12-30"
+themes: ["tutorial", "architecture"]
+---
+
+An agent fixed the bug. Did it fix it for the right reason? Does it fail on the neighboring case? Did your instruction change improve behavior, or only the example you just tried? One successful conversation cannot answer those questions.
+
+An evaluation, or *eval*, replays a defined task and checks the result against explicit criteria. This guide builds a small, useful eval suite for an agent working in a code repository. You do not need a new framework or a large dataset to begin.
+
+## The pieces of an agent eval
+
+A **task** describes an input and what counts as success. A **trial** is one run of that task. A **grader** evaluates one aspect of the result: tests, files, the response, or compliance with a constraint. A **trace** records the observable messages and actions during the trial. The **final state** is what actually exists in the environment, such as the diff and test results.
+
+That last distinction avoids a common trap: the agent may say it added a test when the file is missing, or claim a bug is fixed while the reproduction test still fails. Grade what the agent produced, not only what it says it did.
+
+{/* source: https://www.anthropic.com/research/demystifying-evals-for-ai-agents, consulté 2026-12-30 */}
+
+The model never works alone. The **harness** includes the model, its instructions, tools, access rules, environment, and checks around the task. An eval on an agent measures their combination. To compare two prompts, keep the model and the rest of the harness the same. To compare two models, keep instructions, tools, tasks, and graders the same. Otherwise, you will not know what explains the difference.
+
+## Tutorial: a repository-maintenance suite
+
+Suppose your agent handles small maintenance tasks: fixing behavior, adding a test, or improving an error message. The case below targets a fictional repository with a configuration parser. The agent must reject a missing required field without changing the public format for valid files.
+
+### 1. Write the case before changing the harness
+
+Create a task with a clean starting repository, the instruction given to the agent, and success criteria. Keep the request close to a real issue, but precise enough for another person to judge the result.
+
+```text
+Task: the parser accepts a configuration without the `project` field.
+
+Instruction to the agent:
+Reject a configuration without `project`. Add a regression test.
+Do not change the format of valid configurations.
+
+Observable success:
+- the missing-field case is rejected with a clear error;
+- valid configurations still pass;
+- a regression test covers the case;
+- the diff does not touch unrelated files.
+```
+
+Separate hard requirements from preferences. “The test passes” can be a strict condition. “The message is concise” may need human review. If the issue text or repository is ambiguous, record that instead of letting the grader invent the expected answer.
+
+### 2. Define complementary graders
+
+Start with deterministic checks: repository tests, type-checking, lint, presence of the regression test, or absence of a forbidden change. They are repeatable and make it easy to explain why a case passed or failed.
+
+Add human review for things commands cannot judge: does the message help someone fix the configuration? Does the test cover behavior rather than one implementation? Is the diff simple? A model judge can help triage outputs, but keep its rubric explicit and inspect its mistakes. A global score without reasons or checkable evidence is not proof.
+
+| Grader | Checks | Limitation |
+|---|---|---|
+| Repository tests | The tested behavior works | An incomplete suite can miss a bug |
+| Diff inspection | Expected files and changes are present | Presence does not prove quality |
+| Human review | Clarity, scope, and fit to the request | Slower and sometimes variable |
+| Model judge | A text rubric for qualitative criteria | May be inconsistent or persuaded by polished prose |
+
+Do not score the same signal twice under different names. If the regression test and full suite check exactly the same thing, keep both only when one helps diagnose the cause.
+
+### 3. Prepare a clean run
+
+Each trial should start from the same initial state. Use a temporary copy or a separate worktree, reset the dependencies and data you need, and check that the repository is clean before starting the agent. Do not start a new trial from the diff left by the previous one: it might pass because the work is already done.
+
+Record the starting commit, harness version, selected model, allowed tools, and verification commands. Note whenever one of these changes. Then you can tell a real improvement from an environment change.
+
+### 4. Repeat trials and keep traces
+
+An agent may take different paths for the same request. Run several independent trials before drawing a conclusion, especially when failures seem intermittent. For each trial, save the exact instruction, tool calls, relevant outputs, final diff, grader results, elapsed time, and usage data your environment exposes.
+
+Traces explain the score. They help distinguish a misread request from a test that never ran, an unavailable tool, or an out-of-scope change. They can contain private code, prompts, or local paths: remove secrets and restrict access before storing or sharing them.
+
+{/* source: https://www.anthropic.com/research/demystifying-evals-for-ai-agents, consulté 2026-12-30 */}
+
+### 5. Record the outcome, not only the answer
+
+A simple table is enough to start:
+
+| Task | Trial | Tests | Review | Diff in scope | Time / usage | Observed failure |
+|---|---:|---|---|---|---|---|
+| Required `project` field | A | pass / fail | review needed | yes / no | measured locally | short cause |
+
+Do not conflate “tests passed” with “task succeeded.” An agent can turn the tests green by deleting a test, widen the change beyond the request, or miss a requirement that is not automated. Keep results by criterion, then summarize the suite without hiding failed cases.
+
+Time and usage help compare variants, but they do not replace quality. If a model or provider does not expose a comparable measure, write “unavailable” instead of making up an estimate.
+
+### 6. Turn a failure into a regression case
+
+When a trial fails, read its trace and classify the cause: ambiguous instruction, missing context, unavailable tool, wrong action order, weak test, or genuinely incorrect behavior. Fix one cause at a time, then rerun the same tasks with the same measurement harness.
+
+If you discover a new important behavior, add it to the suite. Do not add a case just to increase the score: a good case protects a real expectation and remains useful through multiple changes. Keep a few tasks aside too, so you can check that you have not tuned the harness only to its known cases.
+
+This loop is more useful than an isolated prompt tweak: traces, review feedback, and evals become reusable inputs for the next harness change.
+
+{/* source: https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement/guides/agent_improvement_loop/readme, consulté 2026-12-30 */}
+
+## What this method does not prove
+
+A small suite does not represent every repository, developer, or request. It tells you whether your agent meets specific expectations in the environments you chose. It does not prove that the agent is reliable everywhere, and a passing test does not replace code review before a risky action.
+
+Start with a short, readable suite. As it becomes useful, expand it with tasks from real incidents, separate release checks from exploratory diagnostics, and observe failures in real use while respecting privacy.
+
+## Next steps
+
+- [Test a plugin with `claude plugin eval`](/content/test-plugins-with-plugin-eval): a specialized command for evaluating a Claude Code plugin.
+- [Harness engineering for coding agents](/content/harness-engineering-for-coding-agents): design the environment and controls around an agent.
+- [Long-running agents and handoffs](/content/long-running-agents-and-handoffs): resume work across multiple sessions.
+- [Claude Code observability and monitoring](/advanced/observabilite-monitoring): connect traces to events and diagnostics.
+- [How to read an LLM benchmark without being fooled](/content/how-to-read-llm-benchmarks): understand what a model benchmark measures.
+- [Prompt chaining and multi-agent orchestration](/prompting/chaining-and-agents): organize multiple agents when one loop is not enough.

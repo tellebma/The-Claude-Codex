@@ -272,7 +272,7 @@ Ces hooks sont montés via `<AnalyticsTracker />` (composant `"use client"` invi
 3. Pour un changement qui touche la logique métier : `npm run test:coverage` et vérifier que la couverture ne chute pas en dessous de 80 %
 4. Tester le build Docker localement avant de considérer une feature comme terminée
 5. Committer souvent avec des messages conventionnels (feat:, fix:, docs:, chore:)
-6. **Vérifier les deux versions FR et EN** après chaque feature : naviguer sur `/fr/` et `/en/`, vérifier que le contenu est dans la bonne langue, que le LanguageSwitcher fonctionne, et que les liens internes sont préfixés par la locale
+6. **Vérifier les locales concernées** après chaque feature : naviguer sur `/fr/`, `/en/` et `/es/` si la page y est disponible, vérifier la langue du contenu, le LanguageSwitcher et les préfixes des liens internes
 
 ## Standards qualité (zéro-tolérance)
 
@@ -333,10 +333,10 @@ Les deux doivent etre a la date du jour (format `YYYY-MM-DD`). Cela garantit que
 
 1. Créer les dossiers de contenu localisés nécessaires sous `content/{fr,en,es}/{section}/` avec les fichiers MDX (frontmatter obligatoire)
 2. Créer `app/[locale]/{section}/layout.tsx` qui wrap avec `<SectionLayout>`
-3. Créer `app/[locale]/{section}/page.tsx` (overview avec translations inline FR/EN) et `app/[locale]/{section}/[slug]/page.tsx` (sous-pages avec `generateStaticParams`)
+3. Créer `app/[locale]/{section}/page.tsx` (overview avec traductions adaptées aux locales prises en charge) et `app/[locale]/{section}/[slug]/page.tsx` (sous-pages avec `generateStaticParams`)
 4. Ajouter la section dans `lib/section-navigation.ts` (avec `labelKey` et `titleKey`)
 5. Ajouter les traductions dans `messages/{fr,en,es}.json` (namespace `sectionNav`)
 6. Ajouter les pages dans `SITE_PAGES` de `lib/metadata.ts`
-7. Mettre à jour `lib/search-index.ts` avec les entrées FR (`searchIndexFr`) et EN (`searchIndexEn`)
+7. Mettre à jour les index de recherche dans `src/data/search-index-{fr,en,es}.ts` (`searchIndexFr`, `searchIndexEn`, `searchIndexEs`)
 8. Ajouter le lien dans le `navigation` array du `Header.tsx` si pertinent (utiliser la clé de traduction)
-9. **Vérifier sur `/fr/{section}/` et `/en/{section}/`** que tout s'affiche correctement
+9. **Vérifier sur les routes localisées disponibles** (`/{locale}/{section}/`) que tout s'affiche correctement

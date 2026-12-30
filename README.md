@@ -161,7 +161,7 @@ Exécuté en parallèle pour un feedback rapide (≈ 4–6 min total) :
 - **lychee** — vérif liens cassés sur `out/**/*.html` avec cache 1 jour
 - **e2e-smoke** — Playwright chromium sur le build statique (smoke tests)
 - **sonarqube** — scan self-hosted + quality gate bloquant
-- **deploy-preview** — déploiement Vercel preview **uniquement après** validation de tous les autres jobs
+- **deploy-firebase-preview** — déploiement sur un canal Firebase Preview après le job `build` (pour les PR du dépôt, hors forks)
 
 ### `.github/workflows/develop-merge.yml` — sur `push develop`
 

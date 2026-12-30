@@ -16,7 +16,7 @@
 
 ### Traductions espagnoles
 
-Le corpus contient environ 145 fichiers MDX en français, 145 en anglais et 40 en espagnol. La bannière de locale ES signale déjà une traduction en amélioration; le chargeur de contenu retombe sur le français quand une traduction ES manque. C’est acceptable comme stratégie temporaire si le fallback est visible, mais il faut traiter les articles de référence et les pages à forte volatilité en premier, sinon une URL `/es/` peut présenter une page française comme si elle était traduite. Priorités de couverture ES : guide CLI/settings, agents et harness, sandbox/permissions, observabilité/evals, prix, benchmarks.
+Le corpus contient environ 145 fichiers MDX en français, 145 en anglais et 40 en espagnol. La couverture ES reste donc partielle. Les routes de contenu racine génèrent les slugs ES présents; pour les routes de section, les composants vérifient également que le slug existe dans la locale avant de rendre le MDX. Le fallback français existe dans le chargeur, mais ces gardes empêchent les routes générées sans traduction de servir le contenu français comme une page espagnole : elles aboutissent à une 404. Priorités de couverture ES : guide CLI/settings, agents et harness, sandbox/permissions, observabilité/evals, prix, benchmarks.
 
 ## Gros sujets qui manquent ou méritent une page de référence
 

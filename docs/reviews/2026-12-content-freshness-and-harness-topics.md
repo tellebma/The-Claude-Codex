@@ -42,4 +42,3 @@ Le site couvre déjà les agents/subagents, SDK, orchestration, CI, hooks, sandb
 - [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents) — continuité sur plusieurs fenêtres de contexte.
 - [Anthropic, Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) — terminologie, traces, trials et graders.
 - [OpenAI Cookbook, Agent Improvement Loop](https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement/guides/agent_improvement_loop/readme) — boucle traces → feedback → evals → changements de harness.
-

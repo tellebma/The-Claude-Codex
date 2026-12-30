@@ -15,6 +15,8 @@ import {
   serializeJsonLd,
 } from "@/lib/structured-data";
 import { getSectionMdxBySlug, getSectionMdxSlugs } from "@/lib/mdx";
+import { getAlternateLocalePath } from "@/lib/slug-aliases";
+import { locales, type Locale } from "@/i18n/config";
 import {
   extractSimpleSlug,
   getAdjacentPages,
@@ -61,7 +63,21 @@ export async function TutoArticleContent({
   const tCommon = await getTranslations("common");
   const tBreadcrumb = await getTranslations("breadcrumb");
 
-  const currentLocale: "fr" | "en" = locale === "en" ? "en" : "fr";
+  const currentLocale = locale as Locale;
+  const currentArticlePath = `/${section}/${slug}/`;
+  const alternateLocaleLinks = locales.flatMap((targetLocale) => {
+    if (targetLocale === currentLocale) return [];
+
+    const targetPath = getAlternateLocalePath(
+      currentArticlePath,
+      currentLocale,
+      targetLocale,
+    );
+    const targetSlug = targetPath.split("/").filter(Boolean).at(-1);
+    return targetSlug && getSectionMdxSlugs(section, targetLocale).includes(targetSlug)
+      ? [{ locale: targetLocale, href: targetPath }]
+      : [];
+  });
   const sectionLabel = tBreadcrumb(`sections.${section}`);
   const articleUrl = `${SITE_URL}/${locale}/${section}/${slug}/`;
 
@@ -121,7 +137,7 @@ export async function TutoArticleContent({
 
       <ArticleSubNav
         currentLocale={currentLocale}
-        otherLocaleHref={`/${section}/${slug}/`}
+        alternateLocaleLinks={alternateLocaleLinks}
         ariaLabelBreadcrumb={tBreadcrumb("ariaLabel")}
         crumbs={[
           { label: tCommon("home"), href: "/" },

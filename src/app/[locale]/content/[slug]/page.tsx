@@ -1,7 +1,7 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { getMdxBySlug, getAllMdxSlugs, getAllMdxFiles } from "@/lib/mdx";
-import { defaultLocale } from "@/i18n/config";
+import { defaultLocale, locales, type Locale } from "@/i18n/config";
 import { MdxRenderer } from "@/components/mdx/MdxRenderer";
 import { ArticleSubNav } from "@/components/layout/ArticleSubNav";
 import { ArticleHero } from "@/components/layout/ArticleHero";
@@ -19,6 +19,7 @@ import {
 import { getPageFaqs } from "@/data/page-faqs";
 import { getPageExtraSchemas } from "@/data/page-schemas";
 import { sanitizeSlugForHref } from "@/lib/section-utils";
+import { getAlternateLocalePath } from "@/lib/slug-aliases";
 
 interface ContentPageProps {
   readonly params: Promise<{ locale: string; slug: string }>;
@@ -101,7 +102,21 @@ export default async function ContentPage({ params }: ContentPageProps) {
   );
   const tCommon = await getTranslations("common");
   const tBreadcrumb = await getTranslations("breadcrumb");
-  const locale: "fr" | "en" = resolvedParams.locale === "en" ? "en" : "fr";
+  const locale = resolvedParams.locale as Locale;
+  const currentArticlePath = `/content/${resolvedParams.slug}/`;
+  const alternateLocaleLinks = locales.flatMap((targetLocale) => {
+    if (targetLocale === locale) return [];
+
+    const targetPath = getAlternateLocalePath(
+      currentArticlePath,
+      locale,
+      targetLocale,
+    );
+    const targetSlug = targetPath.split("/").filter(Boolean).at(-1);
+    return targetSlug && getAllMdxSlugs(targetLocale).includes(targetSlug)
+      ? [{ locale: targetLocale, href: targetPath }]
+      : [];
+  });
   const articleUrl = `${SITE_URL}/${resolvedParams.locale}/content/${resolvedParams.slug}/`;
 
   // SEO-4 — FAQPage JSON-LD si la page a des Q/R configurees.
@@ -155,7 +170,7 @@ export default async function ContentPage({ params }: ContentPageProps) {
 
       <ArticleSubNav
         currentLocale={locale}
-        otherLocaleHref={`/content/${resolvedParams.slug}/`}
+        alternateLocaleLinks={alternateLocaleLinks}
         ariaLabelBreadcrumb={tBreadcrumb("ariaLabel")}
         crumbs={[
           { label: tCommon("home"), href: "/" },
@@ -175,7 +190,7 @@ export default async function ContentPage({ params }: ContentPageProps) {
         dateModified={frontmatter.dateModified}
         publishedLabel={tCommon("published")}
         modifiedLabel={tCommon("updated")}
-        locale={locale === "en" ? "en-US" : "fr-FR"}
+        locale={locale === "en" ? "en-US" : locale === "es" ? "es-ES" : "fr-FR"}
         themeBadges={
           frontmatter.themes && frontmatter.themes.length > 0 ? (
             <ThemeBadges themes={frontmatter.themes} />

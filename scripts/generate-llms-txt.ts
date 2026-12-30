@@ -308,6 +308,9 @@ const POPULAR_SLUGS_FR = [
   "couts-reels-claude-code",
   "stack-design-claude-code",
   "agent-team-orchestration",
+  "harness-engineering-agents-code",
+  "evaluer-agent-code",
+  "agents-longue-duree-handoffs",
 ];
 
 const POPULAR_SLUGS_EN = [
@@ -326,6 +329,9 @@ const POPULAR_SLUGS_EN = [
   "real-costs-claude-code",
   "stack-design-claude-code",
   "agent-team-orchestration",
+  "harness-engineering-for-coding-agents",
+  "evaluating-coding-agents",
+  "long-running-agents-and-handoffs",
 ];
 
 function buildLlmsTxt(pagesByLocale: Map<string, MdxPage[]>): string {

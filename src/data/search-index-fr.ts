@@ -2978,4 +2978,55 @@ export const searchIndexFr: ReadonlyArray<SearchEntry> = [
       "2026",
     ],
   },
+  {
+    title: "Harness engineering : concevoir l’environnement d’un agent de code",
+    description:
+      "Un guide concret pour rendre un agent de code fiable : contexte du dépôt, outils, environnement, permissions, vérification, état et reprise.",
+    href: "/content/harness-engineering-agents-code",
+    section: "Contenus",
+    keywords: [
+      "harness engineering",
+      "harness",
+      "agent de code",
+      "coding agent",
+      "environnement agent",
+      "permissions",
+      "contexte",
+      "vérification",
+    ],
+  },
+  {
+    title: "Évaluer un agent de code : construire votre première suite d’evals",
+    description:
+      "Un tutoriel pour transformer les traces d’un agent de code en tests reproductibles : cas réalistes, graders, essais répétés, analyse des échecs et boucle de régression.",
+    href: "/content/evaluer-agent-code",
+    section: "Contenus",
+    keywords: [
+      "eval",
+      "evals",
+      "évaluation agent",
+      "coding agent",
+      "grader",
+      "traces",
+      "régression",
+      "benchmark agent",
+    ],
+  },
+  {
+    title: "Agents longue durée : garder le fil entre deux sessions",
+    description:
+      "Un tutoriel pour faire avancer un agent de code sur plusieurs sessions : tâches vérifiables, journal de reprise, checkpoints Git, reprise propre et revue humaine.",
+    href: "/content/agents-longue-duree-handoffs",
+    section: "Contenus",
+    keywords: [
+      "agent longue durée",
+      "long-running agent",
+      "handoff",
+      "passation",
+      "worktree",
+      "worklog",
+      "reprise de session",
+      "checkpoint",
+    ],
+  },
 ];

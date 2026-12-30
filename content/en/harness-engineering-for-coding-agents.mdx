@@ -3,6 +3,7 @@ title: "Harness engineering for coding agents"
 description: "A practical guide to the environment around a coding agent: repository context, tools, execution, permissions, verification, state, and recovery."
 datePublished: "2026-12-30"
 dateModified: "2026-12-30"
+order: 37
 themes: ["guide", "architecture"]
 ---
 
@@ -118,6 +119,8 @@ An agent can encounter hostile instructions in an issue, README, web page, or to
 Separate work environments, protect branches, keep secrets out of logs, and require human review for irreversible effects such as publishing, deleting data, or changing infrastructure. A prompt can ask the agent to follow these rules; it cannot replace enforcement by the environment.
 
 For related topics, see the [`CLAUDE.md` guide](/prompting/claude-md), the [hooks guide](/advanced/hooks), and the [permissions and sandbox guide](/advanced/permissions-sandbox).
+
+To put these ideas into practice, continue with the [coding-agent eval tutorial](/content/evaluating-coding-agents) or the guide to [long-running agents and handoffs](/content/long-running-agents-and-handoffs).
 
 ## Takeaway
 

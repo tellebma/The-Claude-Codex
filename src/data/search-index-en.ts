@@ -2955,4 +2955,52 @@ export const searchIndexEn: ReadonlyArray<SearchEntry> = [
       "2026",
     ],
   },
+  {
+    title: "Harness engineering for coding agents",
+    description:
+      "A practical guide to making coding agents reliable through repository context, tools, execution environments, permissions, verification, state, and recovery.",
+    href: "/content/harness-engineering-for-coding-agents",
+    section: "Content",
+    keywords: [
+      "harness engineering",
+      "coding agent",
+      "agent environment",
+      "permissions",
+      "context",
+      "verification",
+      "recovery",
+    ],
+  },
+  {
+    title: "Evaluate a coding agent: build your first eval suite",
+    description:
+      "A practical tutorial for turning coding-agent traces into repeatable tests: realistic tasks, graders, repeated trials, failure analysis, and regression loops.",
+    href: "/content/evaluating-coding-agents",
+    section: "Content",
+    keywords: [
+      "coding agent evals",
+      "agent evaluation",
+      "grader",
+      "traces",
+      "regression",
+      "agent benchmark",
+      "eval",
+    ],
+  },
+  {
+    title: "Long-running agents: keeping work on track across sessions",
+    description:
+      "A practical guide to running a coding agent across multiple sessions with verifiable tasks, durable handoffs, Git checkpoints, safe recovery, and human review.",
+    href: "/content/long-running-agents-and-handoffs",
+    section: "Content",
+    keywords: [
+      "long-running agent",
+      "handoff",
+      "worktree",
+      "work log",
+      "session recovery",
+      "checkpoint",
+      "multi-session agent",
+    ],
+  },
 ];

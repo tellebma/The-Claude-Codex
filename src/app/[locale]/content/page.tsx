@@ -37,7 +37,7 @@ const translations = {
   fr: {
     metaTitle: "Contenus editoriaux",
     metaDescription:
-      "Tous les articles et guides editoriaux du Claude Codex. Securite, architecture, DevSecOps, prompting : 16 guides independants pour maitriser Claude Code en profondeur.",
+      "Tous les articles et guides éditoriaux du Claude Codex sur Claude Code, la sécurité, l’architecture, le DevSecOps et le prompting.",
     collectionName: "Contenus editoriaux",
     collectionDescription:
       "Tous les articles et guides editoriaux du Claude Codex sur Claude Code, les MCP, les Skills et le prompting.",
@@ -47,7 +47,7 @@ const translations = {
     heroTitle: "Contenus editoriaux",
     heroTitleHighlight: "pour comprendre Claude Code.",
     heroSubtitle:
-      "Securite, architecture, DevSecOps, prompting. 16 guides longue forme, classes et filtrables, ecrits par des experts.",
+      "Sécurité, architecture, DevSecOps, prompting. Des guides de fond, classés et filtrables.",
     ctaFilter: "Filtrer par theme",
     ctaLatest: "Voir les derniers",
     pinnedLatestTitleWithPinned: "A la une et derniers articles",

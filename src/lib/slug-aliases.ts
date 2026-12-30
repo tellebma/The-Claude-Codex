@@ -56,6 +56,9 @@ const SLUG_GROUPS: ReadonlyArray<LocaleSlugGroup> = [
   { fr: "rapport-menaces-septembre-2026", en: "threat-report-september-2026" },
   { fr: "nouveautes-claude-code-aout-septembre-2026", en: "claude-code-whats-new-august-september-2026" },
   { fr: "fallback-automatique-garde-fous", en: "automatic-model-fallback-safeguards" },
+  { fr: "harness-engineering-agents-code", en: "harness-engineering-for-coding-agents" },
+  { fr: "evaluer-agent-code", en: "evaluating-coding-agents" },
+  { fr: "agents-longue-duree-handoffs", en: "long-running-agents-and-handoffs" },
 ];
 
 /**

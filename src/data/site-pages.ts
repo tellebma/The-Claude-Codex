@@ -420,10 +420,10 @@ export const SITE_PAGES: ReadonlyArray<PageInfo> = [
     path: "/content",
     title: "Contenus éditoriaux",
     description:
-      "Tous les articles et guides éditoriaux du Claude Codex. Sécurité, architecture, DevSecOps, prompting : 16 guides indépendants pour maîtriser Claude Code en profondeur.",
+      "Tous les articles et guides éditoriaux du Claude Codex sur Claude Code, la sécurité, l’architecture, le DevSecOps et le prompting.",
     priority: 0.6,
     changeFrequency: "weekly",
-    lastModified: "2026-05-19",
+    lastModified: "2026-12-30",
   },
   {
     path: "/plugins",
@@ -1424,6 +1424,38 @@ export const SITE_PAGES: ReadonlyArray<PageInfo> = [
     changeFrequency: "monthly",
     lastModified: "2026-09-27",
     localesAvailable: ES_INFRA_LOCALES,
+  },
+  {
+    path: "/content/harness-engineering-agents-code",
+    pathsByLocale: {
+      en: "/content/harness-engineering-for-coding-agents",
+    },
+    title: "Harness engineering : concevoir l’environnement d’un agent de code",
+    description:
+      "Un guide concret pour rendre un agent de code fiable : contexte du dépôt, outils, environnement, permissions, vérification, état et reprise.",
+    priority: 0.9,
+    changeFrequency: "monthly",
+    lastModified: "2026-12-30",
+  },
+  {
+    path: "/content/evaluer-agent-code",
+    pathsByLocale: { en: "/content/evaluating-coding-agents" },
+    title: "Évaluer un agent de code : construire votre première suite d’evals",
+    description:
+      "Un tutoriel pour transformer les traces d’un agent de code en tests reproductibles : cas réalistes, graders, essais répétés, analyse des échecs et boucle de régression.",
+    priority: 0.85,
+    changeFrequency: "monthly",
+    lastModified: "2026-12-30",
+  },
+  {
+    path: "/content/agents-longue-duree-handoffs",
+    pathsByLocale: { en: "/content/long-running-agents-and-handoffs" },
+    title: "Agents longue durée : garder le fil entre deux sessions",
+    description:
+      "Un tutoriel pour faire avancer un agent de code sur plusieurs sessions : tâches vérifiables, journal de reprise, checkpoints Git, reprise propre et revue humaine.",
+    priority: 0.85,
+    changeFrequency: "monthly",
+    lastModified: "2026-12-30",
   },
   {
     path: "/about",

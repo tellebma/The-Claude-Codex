@@ -142,6 +142,26 @@ describe("createPageMetadata", () => {
       expect(og.modifiedTime).toBe("2026-02-01");
     }
   });
+
+  it("uses available locales and translated paths for hreflang alternates", () => {
+    const meta = createPageMetadata({
+      title: "Test",
+      description: "desc",
+      path: "/es/content/titulo-es",
+      locale: "es",
+      availableLocales: ["fr", "es"],
+      pathsByLocale: {
+        fr: "/content/titre-fr",
+        es: "/content/titulo-es",
+      },
+    });
+
+    expect(meta.alternates?.languages).toEqual({
+      fr: `${SITE_URL}/fr/content/titre-fr`,
+      es: `${SITE_URL}/es/content/titulo-es`,
+      "x-default": `${SITE_URL}/fr/content/titre-fr`,
+    });
+  });
 });
 
 describe("SITE_PAGES", () => {

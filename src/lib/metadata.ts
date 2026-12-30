@@ -29,6 +29,8 @@ interface PageMetadataOptions {
    * broken hreflang pointing at a 404.
    */
   readonly availableLocales?: ReadonlyArray<string>;
+  /** Locale-specific paths without the locale prefix, for translated slugs. */
+  readonly pathsByLocale?: Readonly<Partial<Record<string, string>>>;
 }
 
 /**
@@ -45,6 +47,7 @@ export function createPageMetadata({
   publishedTime,
   modifiedTime,
   availableLocales = ["fr", "en"],
+  pathsByLocale,
 }: PageMetadataOptions): Metadata {
   const canonicalUrl = `${SITE_URL}${path}`;
   const imageUrl = ogImage ?? DEFAULT_OG_IMAGE;
@@ -54,9 +57,16 @@ export function createPageMetadata({
   const languages: Record<string, string> = {};
   for (const l of availableLocales) {
     languages[l] =
-      l === locale ? canonicalUrl : `${SITE_URL}/${l}${pathWithoutLocale}`;
+      l === locale
+        ? canonicalUrl
+        : `${SITE_URL}/${l}${pathsByLocale?.[l] ?? pathWithoutLocale}`;
   }
-  languages["x-default"] = `${SITE_URL}/fr${pathWithoutLocale}`;
+  const defaultPath = pathsByLocale
+    ? pathsByLocale["fr"]
+    : pathWithoutLocale;
+  languages["x-default"] = defaultPath
+    ? `${SITE_URL}/fr${defaultPath}`
+    : canonicalUrl;
 
   return {
     title,

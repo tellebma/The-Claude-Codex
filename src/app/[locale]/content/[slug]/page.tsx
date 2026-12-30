@@ -19,7 +19,10 @@ import {
 import { getPageFaqs } from "@/data/page-faqs";
 import { getPageExtraSchemas } from "@/data/page-schemas";
 import { sanitizeSlugForHref } from "@/lib/section-utils";
-import { getAlternateLocalePath } from "@/lib/slug-aliases";
+import {
+  getAlternateLocalePath,
+  getAvailableLocalePaths,
+} from "@/lib/slug-aliases";
 
 interface ContentPageProps {
   readonly params: Promise<{ locale: string; slug: string }>;
@@ -36,11 +39,10 @@ interface ContentPageProps {
  * returns `[]` for one parent param combination -- it fails the whole build
  * with a misleading "missing generateStaticParams()" error even though the
  * function is present (see https://github.com/vercel/next.js/issues/71862).
- * This happens today for `locale: "es"` since `content/es/` doesn't exist
- * yet. Falling back to the default locale's slug list works around it: the
- * generated `/es/content/<fr-slug>/` pages simply render the default-locale
- * fallback content via `getMdxBySlug`'s own existing fallback -- the same
- * behavior already relied on for FR/EN content gaps, just extended to ES.
+ * If a locale has no root MDX files, falling back to the default locale's
+ * slug list works around it. The generated routes render the default-locale
+ * fallback content via `getMdxBySlug`; locales with a partial translation
+ * set only generate the slugs that exist in their own directory.
  */
 export function generateStaticParams({
   params,
@@ -58,6 +60,11 @@ export function generateStaticParams({
 export async function generateMetadata({ params }: ContentPageProps): Promise<Metadata> {
   const resolvedParams = await params;
   const { frontmatter } = getMdxBySlug(resolvedParams.slug, resolvedParams.locale);
+  const pathsByLocale = getAvailableLocalePaths(
+    `/content/${resolvedParams.slug}`,
+    resolvedParams.locale as Locale,
+    (targetLocale) => getAllMdxSlugs(targetLocale),
+  );
 
   // CTN-10 : vignette OG generee par article (1200x630), sinon fallback sur
   // l'image OG par defaut du site via createPageMetadata.
@@ -72,6 +79,8 @@ export async function generateMetadata({ params }: ContentPageProps): Promise<Me
     description: frontmatter.description,
     path: `/${resolvedParams.locale}/content/${resolvedParams.slug}`,
     locale: resolvedParams.locale,
+    availableLocales: Object.keys(pathsByLocale),
+    pathsByLocale,
     ...(ogImage ? { ogImage } : {}),
   });
 }

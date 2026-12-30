@@ -1,4 +1,4 @@
-import type { Locale } from "@/i18n/config";
+import { locales, type Locale } from "@/i18n/config";
 
 /**
  * Slugs qui divergent entre locales, regroupes par article/page canonique.
@@ -109,4 +109,26 @@ export function getAlternateLocalePath(
   const newSegments = [...segments.slice(0, -1), alias];
   const result = `/${newSegments.join("/")}`;
   return pathname.endsWith("/") ? `${result}/` : result;
+}
+
+/**
+ * Returns locale-specific paths only when the translated slug exists.
+ * `pathname` is relative to the locale prefix (for example `/mcp/setup/`).
+ */
+export function getAvailableLocalePaths(
+  pathname: string,
+  currentLocale: Locale,
+  getSlugs: (locale: Locale) => ReadonlyArray<string>,
+): Partial<Record<Locale, string>> {
+  const paths: Partial<Record<Locale, string>> = {};
+
+  for (const locale of locales) {
+    const localePath = getAlternateLocalePath(pathname, currentLocale, locale);
+    const slug = localePath.split("/").filter(Boolean).at(-1);
+    if (slug && getSlugs(locale).includes(slug)) {
+      paths[locale] = localePath;
+    }
+  }
+
+  return paths;
 }

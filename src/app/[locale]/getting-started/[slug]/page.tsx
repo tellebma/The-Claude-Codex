@@ -2,6 +2,8 @@ import { setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { getSectionMdxBySlug, getSectionMdxSlugs, getSectionSlugParams } from "@/lib/mdx";
 import { createPageMetadata } from "@/lib/metadata";
+import { getAvailableLocalePaths } from "@/lib/slug-aliases";
+import type { Locale } from "@/i18n/config";
 import { createFAQPageSchema } from "@/lib/structured-data";
 import { TutoArticleContent } from "@/components/layout/TutoArticleContent";
 
@@ -27,6 +29,11 @@ export async function generateMetadata({
     return {};
   }
   const { frontmatter } = getSectionMdxBySlug(SECTION, slug, locale);
+  const pathsByLocale = getAvailableLocalePaths(
+    `/${SECTION}/${slug}`,
+    locale as Locale,
+    (targetLocale) => getSectionMdxSlugs(SECTION, targetLocale),
+  );
 
   return createPageMetadata({
     title: frontmatter.title,
@@ -35,6 +42,8 @@ export async function generateMetadata({
     locale,
     publishedTime: frontmatter.datePublished,
     modifiedTime: frontmatter.dateModified,
+    availableLocales: Object.keys(pathsByLocale),
+    pathsByLocale,
   });
 }
 

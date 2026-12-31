@@ -4,7 +4,7 @@ description: "Les meilleurs MCP pour le design et l'UI avec Claude Code : Playwr
 section: "mcp"
 order: 5
 datePublished: "2026-03-09"
-dateModified: "2026-03-11"
+dateModified: "2026-12-31"
 ---
 
 ## Les MCP pour voir et interagir avec le web
@@ -211,15 +211,65 @@ claude mcp add puppeteer -- npx -y @modelcontextprotocol/server-puppeteer
 
 ---
 
+## Screenhawk : pages déjà dessinées, en code
+
+**Claude Code part d'une page finie et la modifie pour votre produit.** Screenhawk est une bibliothèque de modèles pour sites, applications web et apps iOS. L'agent cherche un modèle, récupère son code avec ses animations, puis remplace les textes, les images et les couleurs par les vôtres.
+
+{/* source: https://screenhawk.dev/setup/claude-code, https://screenhawk.dev/pricing et https://github.com/trollwick/screenhawk, consultés 2026-12-31 */}
+
+<Callout type="info" title="Serveur distant, pas de package npm">
+Screenhawk est un serveur MCP distant, à l'adresse `https://screenhawk.dev/mcp` (streamable HTTP). Il ne nécessite ni package npm ni clé API. Quatre modèles s'ouvrent sans compte. Pour les autres, tapez `/mcp` dans Claude Code et connectez-vous dans le navigateur (OAuth). Le serveur n'est pas open source. Le plugin Claude Code l'est, sous licence MIT : [github.com/trollwick/screenhawk](https://github.com/trollwick/screenhawk).
+</Callout>
+
+### Installation
+
+```bash
+# Serveur distant, rien à installer en local
+claude mcp add --transport http screenhawk https://screenhawk.dev/mcp
+```
+
+### Configuration JSON
+
+```json
+{
+  "mcpServers": {
+    "screenhawk": {
+      "type": "http",
+      "url": "https://screenhawk.dev/mcp"
+    }
+  }
+}
+```
+
+### Outils disponibles
+
+- **`search_templates`** : Chercher une page par mots, type de page ou plateforme (site, application web, iOS)
+- **`get_template`** : Récupérer le code d'une page, en HTML et CSS ou en React et Tailwind
+- **`search_components`** : Chercher une section (hero, tarifs, formulaire, tableau)
+- **`get_component`** : Récupérer le code d'une seule section
+- **`find_similar`** : Trouver les modèles proches d'un écran que vous décrivez
+- **`get_style`** : Récupérer les couleurs, les polices et les espacements d'une famille de modèles
+
+### Cas d'usage
+
+Ces quatre modèles s'ouvrent sans compte :
+
+- **Page de tarifs** : *"Crée ma page de tarifs à partir du modèle Screenhawk lockhouse/pricing"*
+- **Landing page** : *"Crée ma landing page à partir du modèle Screenhawk call-sheet-bureau/landing. Garde mes textes ou, si je n'en ai pas encore, demande-moi à quoi sert la page."*
+- **Dashboard** : *"Crée mon dashboard à partir du modèle Screenhawk muster/home"*
+- **App iOS** : *"Crée l'écran d'accueil de mon app iOS à partir du modèle Screenhawk swatch-room/dashboard"*
+
+---
+
 ## Comparatif : quel MCP choisir ?
 
-| Critère | Playwright | Chrome DevTools (via PW) | 21st.dev Magic | Puppeteer |
-|---------|-----------|--------------------------|---------------|-----------|
-| **Type** | Automatisation web | Debug avancé | Génération UI | Automatisation Chrome |
-| **Navigateurs** | Chromium, Firefox, WebKit | Chrome / Chromium | N/A (API) | Chromium uniquement |
-| **Package vérifié** | `@playwright/mcp` | Via `@playwright/mcp` | `@21st-dev/magic` | `@modelcontextprotocol/server-puppeteer` |
-| **Force** | Tests E2E, multi-navigateur | Console, réseau | Composants design modernes | Scraping, simplicité |
-| **Difficulté** | Débutant | Intermédiaire | Débutant (clé API requise) | Débutant |
+| Critère | Playwright | Chrome DevTools (via PW) | 21st.dev Magic | Puppeteer | Screenhawk |
+|---------|-----------|--------------------------|---------------|-----------|---------|
+| **Type** | Automatisation web | Debug avancé | Génération UI | Automatisation Chrome | Modèles de pages |
+| **Navigateurs** | Chromium, Firefox, WebKit | Chrome / Chromium | N/A (API) | Chromium uniquement | N/A (serveur distant) |
+| **Package vérifié** | `@playwright/mcp` | Via `@playwright/mcp` | `@21st-dev/magic` | `@modelcontextprotocol/server-puppeteer` | Aucun (serveur distant `https://screenhawk.dev/mcp`) |
+| **Force** | Tests E2E, multi-navigateur | Console, réseau | Composants design modernes | Scraping, simplicité | Pages complètes en code |
+| **Difficulté** | Débutant | Intermédiaire | Débutant (clé API requise) | Débutant | Débutant (compte requis au-delà de quatre modèles) |
 
 <Callout type="info" title="Recommandation">
 Pour la plupart des projets, **Playwright + 21st.dev Magic** est la combinaison idéale. Playwright pour tester et vérifier visuellement, 21st.dev Magic pour générer des composants de qualité. Puppeteer reste utile pour des cas de scraping spécifiques où vous n'avez besoin que de Chromium.
@@ -234,6 +284,9 @@ Ces MCP interagissent avec des navigateurs et des services externes. Voici les l
 - **Playwright et Puppeteer** : pas de quotas API, mais chaque instance de navigateur consomme 200-500 MB de RAM. Si vous lancez plusieurs tests en parallèle, la mémoire peut saturer.
 - **21st.dev Magic** : soumis aux limites de votre plan (nombre de requêtes/mois). Les composants complexes consomment plus de crédits.
 - **Chrome DevTools** : même limite mémoire que Playwright, puisqu'il utilise un navigateur.
+- **Screenhawk** : quotas par compte et par mois. Au 2026-12-31, quatre modèles s'ouvrent sans compte (six récupérations par semaine et par réseau), un compte gratuit donne 26 pages et 300 appels par mois, et le reste de la bibliothèque est payant. Les photos et les illustrations sont provisoires : remplacez-les par les vôtres.
+
+{/* source: https://screenhawk.dev/pricing et https://screenhawk.dev/setup/claude-code, consultés 2026-12-31 */}
 
 ### Latence et fiabilité
 

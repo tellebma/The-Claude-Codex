@@ -4,7 +4,7 @@ description: "The best MCPs for design and UI with Claude Code: Playwright, Chro
 section: "mcp"
 order: 5
 datePublished: "2026-03-09"
-dateModified: "2026-03-11"
+dateModified: "2026-12-31"
 ---
 
 ## MCPs for seeing and interacting with the web
@@ -211,15 +211,65 @@ claude mcp add puppeteer -- npx -y @modelcontextprotocol/server-puppeteer
 
 ---
 
+## Screenhawk: Designed pages, as code
+
+**Claude Code starts from a finished page and edits it into your product.** Screenhawk is a library of templates for websites, web apps, and iOS apps. The agent searches for a template, gets its code with its motion, then replaces the text, images, and colors with yours.
+
+{/* source: https://screenhawk.dev/setup/claude-code, https://screenhawk.dev/pricing and https://github.com/trollwick/screenhawk, consultés 2026-12-31 */}
+
+<Callout type="info" title="Remote server, no npm package">
+Screenhawk is a remote MCP server at `https://screenhawk.dev/mcp` (streamable HTTP). It needs no npm package and no API key. Four templates open without an account. For the others, type `/mcp` in Claude Code and sign in through the browser (OAuth). The server is not open source. The Claude Code plugin is, under the MIT license: [github.com/trollwick/screenhawk](https://github.com/trollwick/screenhawk).
+</Callout>
+
+### Installation
+
+```bash
+# Remote server, nothing to install locally
+claude mcp add --transport http screenhawk https://screenhawk.dev/mcp
+```
+
+### JSON configuration
+
+```json
+{
+  "mcpServers": {
+    "screenhawk": {
+      "type": "http",
+      "url": "https://screenhawk.dev/mcp"
+    }
+  }
+}
+```
+
+### Available tools
+
+- **`search_templates`**: Search for a page by words, page type, or platform (website, web app, iOS)
+- **`get_template`**: Get a page's code, in HTML and CSS or in React and Tailwind
+- **`search_components`**: Search for a section (hero, pricing, form, table)
+- **`get_component`**: Get the code of a single section
+- **`find_similar`**: Find templates close to a screen you describe
+- **`get_style`**: Get the colors, fonts, and spacing of a template family
+
+### Use cases
+
+These four templates open without an account:
+
+- **Pricing page**: *"Build my pricing page from the Screenhawk template lockhouse/pricing"*
+- **Landing page**: *"Build my landing page from the Screenhawk template call-sheet-bureau/landing. Keep my copy, or ask me what the page is for if I have none yet."*
+- **Dashboard**: *"Build my dashboard from the Screenhawk template muster/home"*
+- **iOS app**: *"Build my iOS app's home screen from the Screenhawk template swatch-room/dashboard"*
+
+---
+
 ## Comparison: which MCP to choose?
 
-| Criterion | Playwright | Chrome DevTools (via PW) | 21st.dev Magic | Puppeteer |
-|-----------|-----------|--------------------------|---------------|-----------|
-| **Type** | Web automation | Advanced debugging | UI generation | Chrome automation |
-| **Browsers** | Chromium, Firefox, WebKit | Chrome / Chromium | N/A (API) | Chromium only |
-| **Verified package** | `@playwright/mcp` | Via `@playwright/mcp` | `@21st-dev/magic` | `@modelcontextprotocol/server-puppeteer` |
-| **Strength** | E2E testing, multi-browser | Console, network | Modern design components | Scraping, simplicity |
-| **Difficulty** | Beginner | Intermediate | Beginner (API key required) | Beginner |
+| Criterion | Playwright | Chrome DevTools (via PW) | 21st.dev Magic | Puppeteer | Screenhawk |
+|-----------|-----------|--------------------------|---------------|-----------|---------|
+| **Type** | Web automation | Advanced debugging | UI generation | Chrome automation | Page templates |
+| **Browsers** | Chromium, Firefox, WebKit | Chrome / Chromium | N/A (API) | Chromium only | N/A (remote server) |
+| **Verified package** | `@playwright/mcp` | Via `@playwright/mcp` | `@21st-dev/magic` | `@modelcontextprotocol/server-puppeteer` | None (remote server `https://screenhawk.dev/mcp`) |
+| **Strength** | E2E testing, multi-browser | Console, network | Modern design components | Scraping, simplicity | Complete pages as code |
+| **Difficulty** | Beginner | Intermediate | Beginner (API key required) | Beginner | Beginner (account required beyond four templates) |
 
 <Callout type="info" title="Recommendation">
 For most projects, **Playwright + 21st.dev Magic** is the ideal combination. Playwright for testing and visual verification, 21st.dev Magic for generating quality components. Puppeteer remains useful for specific scraping cases where you only need Chromium.
@@ -234,6 +284,9 @@ These MCPs interact with browsers and external services. Here are the limitation
 - **Playwright and Puppeteer**: no API quotas, but each browser instance consumes 200-500 MB of RAM. Running multiple tests in parallel can exhaust memory.
 - **21st.dev Magic**: subject to your plan limits (number of requests/month). Complex components consume more credits.
 - **Chrome DevTools**: same memory limits as Playwright, since it uses a browser.
+- **Screenhawk**: quotas per account and per month. As of 2026-12-31, four templates open without an account (six fetches a week per network), a free account gives 26 pages and 300 calls a month, and the rest of the library is paid. The photos and illustrations are placeholders: replace them with your own.
+
+{/* source: https://screenhawk.dev/pricing and https://screenhawk.dev/setup/claude-code, consultés 2026-12-31 */}
 
 ### Latency and reliability
 
